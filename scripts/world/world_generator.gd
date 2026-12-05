@@ -321,6 +321,25 @@ func _generate_rivers() -> void:
 		elif acc[i] >= threshold:
 			_is_river[i] = 1
 
+	# Rivers follow 8-directional drainage; where a step is diagonal, also
+	# mark an orthogonal tile so the river looks continuous in pixel art.
+	var extra := _is_river.duplicate()
+	for i in n:
+		if _is_river[i] == 0:
+			continue
+		var r := _receiver[i]
+		if r < 0:
+			continue
+		var cx := i % _w
+		var cy := i / _w
+		var dx := r % _w - cx
+		var dy := r / _w - cy
+		if dx != 0 and dy != 0:
+			var j := cy * _w + cx + dx
+			if _alt[j] >= sea and _is_lake[j] == 0:
+				extra[j] = 1
+	_is_river = extra
+
 
 # --- 6. Distance to water ---------------------------------------------------------
 

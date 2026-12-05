@@ -104,6 +104,12 @@ for (y,x) in reversed(order):
 land = alt>=sea
 lake = land & (filled-alt>cfg['world']['rivers']['lake_min_depth'])
 river = land & ~lake & (acc>=cfg['world']['rivers']['flow_threshold'])
+extra = river.copy()
+for y, x in zip(*np.nonzero(river)):
+    ry, rx = recv[y, x]
+    if ry >= 0 and rx != x and ry != y and land[y, rx] and not lake[y, rx]:
+        extra[y, rx] = True
+river = extra
 water = ~land|lake|river
 from collections import deque
 dist=-np.ones((H,W),int); q=deque()

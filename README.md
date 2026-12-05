@@ -12,6 +12,19 @@ genes mutate generation after generation. Watch species adapt, split and go exti
 
 *Preview of the biome map produced by `tools/preview_world.py` (a NumPy replica of the generator).*
 
+## Mock-ups
+
+Approximate renders made in Python from the same generator and tile-drawing rules (not real Godot
+screenshots — those will replace them once the project has been run):
+
+| Near view, noon | Dusk | Night |
+|---|---|---|
+| ![](docs/images/mockups/m1_day.png) | ![](docs/images/mockups/m2_dusk.png) | ![](docs/images/mockups/m3_night.png) |
+
+| Wind layer | Temperature layer | Humidity layer |
+|---|---|---|
+| ![](docs/images/mockups/m6_wind.png) | ![](docs/images/mockups/m4_temperature.png) | ![](docs/images/mockups/m5_humidity.png) |
+
 ## Running
 
 1. Install [Godot 4.5+](https://godotengine.org/download) (the standard build; .NET is not needed).
