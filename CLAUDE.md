@@ -26,7 +26,9 @@ post-v1 ideas in `docs/ROADMAP.md`, config reference in `docs/CONFIG.md`.
 - Scene tree is built in code from `scripts/main.gd` (`scenes/main.tscn` is just the root).
 
 ## Status
-- Milestones 1 (world) and 2 (evolving plants) are implemented but were written without being able
+- Milestones 1 (world), 2 (evolving plants) and 3 (animals) are implemented but were written without being able
   to run Godot: the first run may surface errors. Fix them before building new features.
 - `tools/preview_world.py` is a NumPy replica of the world generator for tuning without Godot.
   Keep it in sync with `scripts/world/world_generator.gd` when changing the generator.
+- Balance was checked with throwaway Python replicas of the plant and animal rules (not in the repo);
+  see the "Feeding" notes in `docs/DESIGN.md` for the decisions that came out of it.

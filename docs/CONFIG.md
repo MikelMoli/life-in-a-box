@@ -79,6 +79,7 @@ Evolving plants. Main keys:
 
 | Key | Meaning |
 |-----|---------|
+| `initial_count` | Evolving plants placed when the world is created. |
 | `max_plants`, `max_seeds` | Capacity (plants alive, seeds in flight). |
 | `updates_per_tick_fraction` | Fraction of plant slots updated each tick. |
 | `photosynthesis_per_day`, `maintenance_per_day`, `max_energy`, `starting_energy` | Energy balance. |
@@ -93,11 +94,37 @@ Evolving plants. Main keys:
 | `genes.<gene>.min/max` | Range of every gene. |
 | `kinds.<kind>` | Starting kinds: `name`, `share` of the initial plants and starting `genes`. |
 
+### `animals`
+| Key | Meaning |
+|-----|---------|
+| `max_animals` | Population cap (safety limit). |
+| `decision_interval_ticks` | Ticks between decisions of each animal (staggered). |
+| `grid_cell_tiles` | Cell size of the spatial grid used to find neighbours. |
+| `basal_metabolism_per_day`, `trait_cost_per_day.*` | Energy spent per day (basal grows with size^0.75; expensive traits add upkeep). |
+| `move_cost_per_tile`, `wander_speed_fraction` | Energy per tile moved (× size) and speed when wandering aimlessly. |
+| `energy_capacity_per_size` | Energy stores per unit of size. |
+| `thirst_per_day`, `drink_per_second` | Water needs. |
+| `fatigue_per_day`, `rest_per_day` | Tiredness and recovery while sleeping. |
+| `*_damage_per_day`, `heal_per_day`, `sickness_recovery_per_day` | Health dynamics. |
+| `grass_bite_per_second`, `plant_bite_per_second`, `meat_bite_per_second` | Bite rates at size 1 (scale with size^0.75). |
+| `grass_energy`, `plant_energy`, `meat_energy` | Energy per unit of food for a perfect specialist. |
+| `plant_reach_factor` | How tall a plant can be relative to an animal and still be fully reachable. |
+| `stop_eating_bite_fraction` | Stop eating when a bite yields less than this fraction (food running out). |
+| `toxin_sickness`, `carrion_sickness` | Sickness from poisonous plants and rotten meat. |
+| `diet_specialization_exponent` | Generalist penalty: efficiency = (1 − diet)^k for plants, diet^k for meat. |
+| `night_sight_penalty` | Sight lost at night by animals without night vision. |
+| `mating_energy_fraction`, `offspring_cost_fraction`, `mating_cooldown_days` | Reproduction. |
+| `compatibility_threshold` | Maximum genetic distance (0..1) for two animals to breed. |
+| `newborn_size_fraction` | Size of newborns relative to adults (they grow until maturity). |
+| `mutation_step` | Mutation size as a fraction of each gene's range. |
+| `genes.<gene>.min/max` | Range of every gene. |
+| `species.<key>` | Starting species: `name`, `description`, `count` and starting `genes`. |
+
+### `corpses`
+`max_corpses`, `meat_per_size` (meat left per unit of body size), `fresh_days` and `rot_days`.
+
 ### `rendering`
 Zoom limits, zoom level where the far (colour map) view kicks in, overlay opacity and wind arrow spacing.
-
-### `population`
-Caps and initial counts (used from milestone 3 on).
 
 ### `art`
 `tile_variants`: procedural variants per biome. `override_dirs`: folders searched for hand-drawn art

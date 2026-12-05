@@ -18,9 +18,13 @@ var wind: Wind
 var clock: SimClock
 var vegetation: Vegetation
 var plants: Plants
+var corpses: Corpses
+var animals: Animals
 
 var _terrain: TerrainRenderer
 var _plant_renderer: PlantRenderer
+var _corpse_renderer: CorpseRenderer
+var _animal_renderer: AnimalRenderer
 var _day_night: DayNight
 var _camera: CameraController
 var _overlay: OverlayRenderer
@@ -42,6 +46,14 @@ func _ready() -> void:
 	_plant_renderer = PlantRenderer.new()
 	_plant_renderer.name = "Plants"
 	add_child(_plant_renderer)
+
+	_corpse_renderer = CorpseRenderer.new()
+	_corpse_renderer.name = "Corpses"
+	add_child(_corpse_renderer)
+
+	_animal_renderer = AnimalRenderer.new()
+	_animal_renderer.name = "Animals"
+	add_child(_animal_renderer)
 
 	_day_night = DayNight.new()
 	_day_night.name = "DayNight"
@@ -93,11 +105,16 @@ func _build_world(world_seed: int) -> void:
 	clock.tick = int(clock.ticks_per_day * 0.3)
 	vegetation = Vegetation.new(world, biomes)
 	plants = Plants.new(world, wind, biomes)
-	plants.populate(Config.get_int("population.initial_evolving_plants", 2000))
+	plants.populate(Config.get_int("plants.initial_count", 2000))
+	corpses = Corpses.new(world)
+	animals = Animals.new(world, biomes, vegetation, plants, corpses)
+	animals.populate()
 
 	_terrain.setup(world, biomes)
 	var ts := _terrain.tile_size
 	_plant_renderer.setup(plants, world, ts)
+	_corpse_renderer.setup(corpses, world, ts)
+	_animal_renderer.setup(animals, ts)
 	_overlay.setup(world, vegetation, plants, ts)
 	_wind_overlay.setup(world, wind, clock, ts)
 	_camera.configure(Vector2(world.width, world.height) * ts)
@@ -132,6 +149,8 @@ func _process(delta: float) -> void:
 func _sim_tick() -> void:
 	vegetation.tick(clock.tick_day_fraction())
 	plants.tick(clock.tick_day_fraction(), clock.tick_seconds(), clock.elapsed_seconds())
+	corpses.tick(clock.tick_day_fraction())
+	animals.tick(clock.tick_seconds(), clock.tick_day_fraction(), _day_night.daylight(clock.time_of_day()))
 	clock.advance()
 	_ticks_last_frame += 1
 
@@ -187,9 +206,13 @@ func _update_tile_info() -> void:
 		world.water_distance[i],
 		w.length(), int(wind_deg),
 	]
-	var plant := plants.tile_plant[i]
-	if plant >= 0:
-		info += "\n\n" + plants.describe(plant)
+	var animal := animals.nearest(mp, 0.8)
+	if animal >= 0:
+		info += "\n\n" + animals.describe(animal)
+	else:
+		var plant := plants.tile_plant[i]
+		if plant >= 0:
+			info += "\n\n" + plants.describe(plant)
 	_hud.set_tile_info(info)
 
 
@@ -202,7 +225,12 @@ func _update_stats(delta: float) -> void:
 	var parts := PackedStringArray()
 	for k in counts.size():
 		parts.append("%s %d" % [plants.kind_names[k], counts[k]])
-	_hud.set_stats("Plants: %d  (%s)   Seeds flying: %d   Mean toxicity: %.2f   Mean seed weight: %.2f" % [
+	var a_counts := animals.count_by_species()
+	var a_parts := PackedStringArray()
+	for k in a_counts.size():
+		a_parts.append("%s %d" % [animals.species_names[k], a_counts[k]])
+	_hud.set_stats("Animals: %d  (%s)   Corpses: %d\nPlants: %d  (%s)   Seeds flying: %d\nMean plant toxicity: %.2f   Mean seed weight: %.2f" % [
+		animals.count, ", ".join(a_parts), corpses.count,
 		plants.count, ", ".join(parts), plants.seed_count,
 		plants.mean_gene(PlantGenome.TOXICITY), plants.mean_gene(PlantGenome.SEED_WEIGHT),
 	])

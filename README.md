@@ -5,7 +5,7 @@ A real-time ecosystem and evolution simulator built with **Godot 4** and **GDScr
 A procedurally generated island with relief, rivers, lakes, wind and climate hosts plants and animals whose
 genes mutate generation after generation. Watch species adapt, split and go extinct in real time.
 
-> **Status:** milestones 1 (world) and 2 (evolving plants). See the [design document](docs/DESIGN.md) for the full plan and
+> **Status:** milestones 1 (world), 2 (evolving plants) and 3 (animals). See the [design document](docs/DESIGN.md) for the full plan and
 > the [roadmap](docs/ROADMAP.md) for what comes after v1.
 
 ![World preview](docs/images/preview_seed_777.png)
@@ -26,6 +26,8 @@ screenshots — those will replace them once the project has been run):
 | ![](docs/images/mockups/m6_wind.png) | ![](docs/images/mockups/m4_temperature.png) | ![](docs/images/mockups/m5_humidity.png) |
 
 ![Evolving plants](docs/images/mockups/m7_plants.png)
+
+![Animals](docs/images/mockups/m8_animals.png)
 
 ## Running
 
@@ -71,6 +73,20 @@ Hover over a tile to see its biome, elevation, temperature, humidity, grass, dis
 - **Seeds fly with the wind**: light seeds drift far, heavy ones drop close but germinate better.
 - Plants drawn in batches (MultiMesh), shaped by kind and coloured by genes (toxic plants turn purple).
 - Hover a plant to see its genes; population stats in the bottom-right; plant toxicity and seed weight layers.
+
+## What's in milestone 3
+
+- **Animals** with 20 genes (diet 0–100, reproduction asexual↔sexual, size, speed, sight, night vision,
+  temperature tolerance, habitat, toxin resistance, carrion tolerance, lifespan, litter size, maturity...).
+- **Needs**: hunger, thirst, fatigue (diurnal or nocturnal sleep), reproductive drive; health damaged by
+  starvation, thirst, sickness and bad climate.
+- **Behaviour**: look for the best food in sight (grass, evolving plants within reach, carrion), walk to
+  drinkable water, sleep, find a genetically compatible mate or reproduce asexually; offspring inherit
+  mixed/mutated genes and grow until maturity.
+- **Corpses**: fresh meat → rotten meat (makes non-tolerant eaters sick) → gone.
+- Four starting species: Hopper, Grazer, Forager and Stalker (the Stalker only scavenges until hunting
+  arrives in milestone 4).
+- Hover an animal to inspect it; population per species in the stats panel.
 
 ## Configuration
 

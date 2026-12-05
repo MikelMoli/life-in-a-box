@@ -219,6 +219,23 @@ func kill(p: int) -> void:
 	plant_died.emit(p)
 
 
+## An animal eats from plant [param p]: up to [param amount] of biomass is
+## removed (shrinking the plant; it dies if nothing is left). Returns the
+## biomass eaten. The caller reads the toxicity with [method gene].
+func graze(p: int, amount: float) -> float:
+	if alive[p] == 0:
+		return 0.0
+	var base := p * G
+	var biomass := growth[p] * genes[base + PlantGenome.ADULT_SIZE]
+	var eaten := minf(amount, biomass)
+	var adult := maxf(genes[base + PlantGenome.ADULT_SIZE], 0.01)
+	growth[p] = maxf(growth[p] - eaten / adult, 0.0)
+	energy[p] -= eaten * 0.5
+	if growth[p] <= 0.02:
+		kill(p)
+	return eaten
+
+
 ## How well a genome fits tile [param t], 0..1.
 func suitability(src: PackedFloat32Array, offset: int, t: int) -> float:
 	if _biomes.is_land[_world.biome[t]] == 0:

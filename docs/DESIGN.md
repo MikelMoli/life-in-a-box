@@ -74,6 +74,17 @@
 
 - Hunger (energy), thirst, rest (sleep; diurnal/nocturnal), reproductive drive.
 
+### Feeding (balance decisions from milestone 3)
+
+- **Bite size scales with body size** (size^0.75): big animals eat faster, so being big is viable.
+- **Reach**: an animal can only eat the part of a plant within its reach (its size vs the plant's size),
+  so big herbivores browse trees that small ones cannot reach — a niche of their own.
+- Animals stop eating when the food on the tile runs low and go look for more (instead of nibbling regrowth).
+- Wandering is slow; most movement happens when going somewhere (food, water, mate), since movement costs
+  energy proportional to size.
+- Without predators (milestone 4), the small fast-breeding herbivore tends to outcompete the others and
+  carnivores can only scavenge. This is expected and is what predation is meant to balance.
+
 ### Combat and hunting
 
 - **Attack** = ability to cause damage; **aggressiveness** = willingness to take risks.
@@ -184,7 +195,7 @@ with `WorkerThreadPool`.
 |---|-----------|--------|
 | 1 | Project skeleton, config system, world generation (relief, rivers, lakes, wind, climate, biomes), terrain rendering with LOD, camera, day/night, data overlays, wind arrows, simple grass, time controls | ✅ Implemented (pending first run in Godot) |
 | 2 | Evolving plants: genome, growth, local shading competition, seeds carried by the wind, germination by tolerances, plant overlays | ✅ Implemented (pending first run in Godot) |
-| 3 | Animals I: genome, needs (hunger, thirst, rest), movement, eating grass, asexual/sexual reproduction, mutation, death and corpses, batched rendering | ⏳ |
+| 3 | Animals I: genome, needs (hunger, thirst, rest), movement, eating grass/plants/carrion, asexual/sexual reproduction, mutation, death and corpses, batched rendering | ✅ Implemented (pending first run in Godot) |
 | 4 | Animals II: diet spectrum, hunting and combat, packs, carrion, sickness and toxins | ⏳ |
 | 5 | Hybrid brain (rules + small neural network), automatic species detection | ⏳ |
 | 6 | Procedural creature and plant sprites from genes, art overrides, species/diet/gene overlays | ⏳ |
