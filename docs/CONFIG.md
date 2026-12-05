@@ -72,7 +72,9 @@ One entry per biome: display `name`, `color` (far view, procedural art base), `m
 
 ### `vegetation`
 Grass regrowth per day, initial amount, optimal temperature and tolerance, and the fraction of tiles
-updated per tick (spreads the cost over several ticks).
+updated per tick (spreads the cost over several ticks). `compensatory_regrowth`: grazed grass regrows faster, as
+if from root reserves; the rate is multiplied by 1 + this × (1 − grass), so with 4.0 a bare tile regrows 5× faster
+than a full one.
 
 ### `plants`
 Evolving plants. Main keys:

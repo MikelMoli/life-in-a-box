@@ -30,7 +30,8 @@ post-v1 ideas in `docs/ROADMAP.md`, config reference in `docs/CONFIG.md`.
   written without being able to run Godot (downloading/running it and installing a GDScript parser were not
   allowed in the cloud environment): the first run may surface errors. Fix them before building new features.
 - Open balance decision (milestone 4): herbivores overshoot grass and the Hopper excludes Grazers/Foragers; see
-  "Predation balance" in `docs/DESIGN.md` and the "Balance" options in `docs/ROADMAP.md`. Ask the owner first.
+  "Predation balance" in `docs/DESIGN.md` and the "Balance" options in `docs/ROADMAP.md`. The owner chose "no mating
+  when hungry" (already in place) and compensatory grass regrowth (done; it did not fix it). Ask before more changes.
 - `tools/preview_world.py` is a NumPy replica of the world generator for tuning without Godot.
   Keep it in sync with `scripts/world/world_generator.gd` when changing the generator.
 - Balance was checked with throwaway Python replicas of the plant and animal rules (not in the repo);

@@ -86,7 +86,8 @@
 		"max_speed_frame_budget_ms": 14.0
 	},
 	"vegetation": {
-		"grass_regrowth_per_day": 0.25,
+		"grass_regrowth_per_day": 0.07,
+		"compensatory_regrowth": 4.0,
 		"initial_grass_fraction": 0.7,
 		"optimal_temperature_c": 20.0,
 		"temperature_tolerance_c": 22.0,

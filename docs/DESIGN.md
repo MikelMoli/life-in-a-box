@@ -109,6 +109,14 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   out by day ~20 and the four-species coexistence is not reached yet. Candidate fixes are listed in
   [ROADMAP.md](ROADMAP.md) under "Balance" and need a decision (they change milestone 3 feeding rules or the
   starting species).
+- **Decided after milestone 4**:
+  - *No mating when hungry* was chosen to stop herbivores breeding when food is scarce; it was already in place
+    (`mating_energy_fraction`: an animal only seeks a mate with ≥ 60 % energy), so it stays as is.
+  - *Compensatory grass regrowth* (root reserves): grazed grass regrows faster, rate × (1 + 4 × (1 − grass)),
+    with the base rate lowered from 0.25 to 0.07 per day, so a bare tile regrows about as fast as before and a
+    full one slower. In the replica it does not change who wins: extra grass only feeds more herbivores (mean grass
+    stays ~0.13). Stronger regrowth kept Grazers alive but pushed the total population onto the 5,000 cap, so the
+    chosen values keep Hoppers below ~3,600 and the cap out of play. Grazers and Foragers still die out by day ~20.
 
 ### Combat and hunting
 

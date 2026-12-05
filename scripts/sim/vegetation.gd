@@ -5,6 +5,10 @@ extends RefCounted
 ## They have no genes. Growth depends on the biome and on how close the
 ## tile's temperature is to the optimum; humidity also helps.
 ## Only a slice of the map is updated each tick to spread the cost.
+##
+## Grazed grass regrows faster (compensatory regrowth, as if from root
+## reserves): the rate is multiplied by 1 + compensatory_regrowth * (1 - grass),
+## so overgrazed tiles recover quickly instead of staying bare.
 
 ## Grass amount per tile, 0..1. Read freely; only this class writes it.
 var grass := PackedFloat32Array()
@@ -15,6 +19,7 @@ var _world: WorldData
 var _cursor := 0
 var _per_tick: int
 var _regrowth_per_day: float
+var _compensation: float
 
 
 func _init(world: WorldData, biomes: Biomes) -> void:
@@ -23,6 +28,7 @@ func _init(world: WorldData, biomes: Biomes) -> void:
 	grass.resize(n)
 	growth_rate.resize(n)
 	_regrowth_per_day = Config.get_float("vegetation.grass_regrowth_per_day", 0.6)
+	_compensation = maxf(Config.get_float("vegetation.compensatory_regrowth", 0.0), 0.0)
 	var t_opt := Config.get_float("vegetation.optimal_temperature_c", 20.0)
 	var t_tol := maxf(Config.get_float("vegetation.temperature_tolerance_c", 18.0), 0.1)
 	var initial := Config.get_float("vegetation.initial_grass_fraction", 0.7)
@@ -53,7 +59,7 @@ func tick(day_fraction: float) -> void:
 			_cursor = 0
 		var g := grass[i]
 		if g < 1.0:
-			grass[i] = minf(g + growth_rate[i] * step, 1.0)
+			grass[i] = minf(g + growth_rate[i] * step * (1.0 + _compensation * (1.0 - g)), 1.0)
 
 
 ## Eats up to [param amount] of grass from tile [param i]; returns what was eaten.

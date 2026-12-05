@@ -22,9 +22,8 @@ The architecture should keep them easy to add.
 ## Balance (open decision from milestone 4)
 Herbivores overshoot their food and the Hopper excludes the other herbivores before predators can respond.
 Candidate fixes, to be decided:
-- Herbivores stop breeding when food is scarce (energy threshold tied to local food, or a longer cooldown).
 - Slower Hopper breeding (litter 3 or maturity 4–5 days) and/or more starting Stalkers.
-- Faster grass regrowth or a grass "root reserve" so overgrazed tiles do not stay bare.
+- (Tried: compensatory grass regrowth. It raises herbivore numbers, not coexistence.)
 - An advantage for big grazers at low grass (lower "worth going for" threshold, longer reach of travel).
 
 ## Interaction
