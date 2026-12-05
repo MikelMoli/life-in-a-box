@@ -1,0 +1,32 @@
+# Life in a Box — notes for Claude
+
+Real-time ecosystem/evolution simulator. Godot 4.5+, GDScript, desktop app.
+The full design is in `docs/DESIGN.md` (source of truth, including the milestone table),
+post-v1 ideas in `docs/ROADMAP.md`, config reference in `docs/CONFIG.md`.
+
+## Working with the owner
+- The owner talks in **Spanish**; reply in Spanish. Everything in the repo (code, comments, docs,
+  commits) is in **English**.
+- The owner knows Python and is learning Godot: explain Godot-specific things briefly when relevant.
+- Design decisions were agreed one question at a time. For new features, propose and ask before
+  deviating from `docs/DESIGN.md`; record new decisions there (and deferred ones in `ROADMAP.md`).
+
+## Conventions
+- **Everything configurable**: tunables go in `config/default_config.json` (users override via
+  `user://config.json`, deep-merged). Read them with `Config.get_float("a.b.c", default)` etc.
+  Document new keys in `docs/CONFIG.md`.
+- **Performance**: no node per creature/plant. Each simulation system owns its state as packed
+  arrays (structure of arrays) and is updated in slices per tick. Render in batches
+  (MultiMesh, single textures).
+- **Copy-on-write pitfall**: never write `other_object.packed_array[i] = v` in a loop (it may copy
+  the whole array each time). Write only to your own members; for reading other objects' arrays in
+  hot loops, grab a local reference first. Return small new arrays instead of mutating a caller's.
+- Simulation runs in fixed ticks (`SimClock`), decoupled from rendering; `scripts/main.gd` calls
+  every system in `_sim_tick()`.
+- Scene tree is built in code from `scripts/main.gd` (`scenes/main.tscn` is just the root).
+
+## Status
+- Milestones 1 (world) and 2 (evolving plants) are implemented but were written without being able
+  to run Godot: the first run may surface errors. Fix them before building new features.
+- `tools/preview_world.py` is a NumPy replica of the world generator for tuning without Godot.
+  Keep it in sync with `scripts/world/world_generator.gd` when changing the generator.

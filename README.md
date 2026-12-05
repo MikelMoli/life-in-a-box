@@ -5,7 +5,7 @@ A real-time ecosystem and evolution simulator built with **Godot 4** and **GDScr
 A procedurally generated island with relief, rivers, lakes, wind and climate hosts plants and animals whose
 genes mutate generation after generation. Watch species adapt, split and go extinct in real time.
 
-> **Status:** milestone 1 (world). See the [design document](docs/DESIGN.md) for the full plan and
+> **Status:** milestones 1 (world) and 2 (evolving plants). See the [design document](docs/DESIGN.md) for the full plan and
 > the [roadmap](docs/ROADMAP.md) for what comes after v1.
 
 ![World preview](docs/images/preview_seed_777.png)
@@ -24,6 +24,8 @@ screenshots — those will replace them once the project has been run):
 | Wind layer | Temperature layer | Humidity layer |
 |---|---|---|
 | ![](docs/images/mockups/m6_wind.png) | ![](docs/images/mockups/m4_temperature.png) | ![](docs/images/mockups/m5_humidity.png) |
+
+![Evolving plants](docs/images/mockups/m7_plants.png)
 
 ## Running
 
@@ -58,6 +60,17 @@ Hover over a tile to see its biome, elevation, temperature, humidity, grass, dis
 - **Rendering**: procedural pixel-art tiles, level of detail (pixel art near, colour map far), day/night tint,
   data overlays (temperature, humidity, altitude with contour lines, vegetation) and live wind arrows.
 - **Fixed-step simulation clock** with pause, step, speeds and a max-speed mode.
+
+## What's in milestone 2
+
+- **Evolving plants** (fruit trees, berry bushes, conifers) with 11 genes: toxicity, seed weight,
+  temperature and humidity optimum/tolerance, growth rate, adult size, lifespan, seeds per release and
+  mutation rate (which evolves too).
+- Energy balance with trade-offs (toxicity, generalism, size), local shading competition, growth, ageing,
+  starvation.
+- **Seeds fly with the wind**: light seeds drift far, heavy ones drop close but germinate better.
+- Plants drawn in batches (MultiMesh), shaped by kind and coloured by genes (toxic plants turn purple).
+- Hover a plant to see its genes; population stats in the bottom-right; plant toxicity and seed weight layers.
 
 ## Configuration
 

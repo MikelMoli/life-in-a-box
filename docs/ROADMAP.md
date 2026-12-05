@@ -9,6 +9,10 @@ The architecture should keep them easy to add.
 - **Dynamic environment**: vegetation changes humidity, overgrazed forest turns into grassland, etc.
 - **Soil nutrients** from decomposed corpses that boost plant growth.
 
+## Plants
+- Pollination and sexual reproduction for evolving plants.
+- Seeds carried by animals (fruit eaten, seeds dropped elsewhere).
+
 ## Interaction
 - Visual species editor.
 - Full "god mode": drop creatures, trigger events (plagues, fires, droughts, abundance), change parameters live.

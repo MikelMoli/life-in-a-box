@@ -44,7 +44,11 @@
   - Humidity tolerance.
   - Possibly: growth speed, adult size, number of seeds.
 - **Trade-offs**: no trait is free (toxicity costs energy and slows growth; generalists perform worse than
-  specialists).
+  specialists; big plants cost more maintenance but shade their neighbours; heavy seeds cost more each).
+- **Local competition**: neighbouring plants shade each other (taller ones win), which regulates density
+  locally instead of relying on the global cap.
+- **Starting kinds** (config): fruit tree, berry bush, conifer. Each lineage keeps its kind's shape; genes evolve.
+- **Reproduction** is asexual with mutation in v1 (pollination/sexual plants on the roadmap).
 
 ## 3. Animals
 
@@ -179,7 +183,7 @@ with `WorkerThreadPool`.
 | # | Milestone | Status |
 |---|-----------|--------|
 | 1 | Project skeleton, config system, world generation (relief, rivers, lakes, wind, climate, biomes), terrain rendering with LOD, camera, day/night, data overlays, wind arrows, simple grass, time controls | ✅ Implemented (pending first run in Godot) |
-| 2 | Evolving plants: genome, growth, seeds carried by the wind, germination by tolerances | ⏳ |
+| 2 | Evolving plants: genome, growth, local shading competition, seeds carried by the wind, germination by tolerances, plant overlays | ✅ Implemented (pending first run in Godot) |
 | 3 | Animals I: genome, needs (hunger, thirst, rest), movement, eating grass, asexual/sexual reproduction, mutation, death and corpses, batched rendering | ⏳ |
 | 4 | Animals II: diet spectrum, hunting and combat, packs, carrion, sickness and toxins | ⏳ |
 | 5 | Hybrid brain (rules + small neural network), automatic species detection | ⏳ |

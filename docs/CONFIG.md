@@ -74,6 +74,25 @@ One entry per biome: display `name`, `color` (far view, procedural art base), `m
 Grass regrowth per day, initial amount, optimal temperature and tolerance, and the fraction of tiles
 updated per tick (spreads the cost over several ticks).
 
+### `plants`
+Evolving plants. Main keys:
+
+| Key | Meaning |
+|-----|---------|
+| `max_plants`, `max_seeds` | Capacity (plants alive, seeds in flight). |
+| `updates_per_tick_fraction` | Fraction of plant slots updated each tick. |
+| `photosynthesis_per_day`, `maintenance_per_day`, `max_energy`, `starting_energy` | Energy balance. |
+| `toxicity_energy_cost`, `toxicity_growth_penalty` | Cost of being poisonous. |
+| `tolerance_cost` | Productivity loss of wide temperature/humidity tolerances (generalists). |
+| `crowding_strength` | How much taller neighbours shade a plant. |
+| `seed_energy_cost`, `reproduction_energy_threshold`, `reproduction_cooldown_days` | Reproduction. |
+| `starvation_days` | Days with no energy before dying. |
+| `germination_base`, `germination_heavy_bonus` | Germination chance and the advantage of heavy seeds. |
+| `seed_release_height`, `seed_fall_speed`, `seed_wind_carry`, `seed_max_flight_seconds` | Seed flight. |
+| `mutation_step` | Mutation size as a fraction of each gene's range. |
+| `genes.<gene>.min/max` | Range of every gene. |
+| `kinds.<kind>` | Starting kinds: `name`, `share` of the initial plants and starting `genes`. |
+
 ### `rendering`
 Zoom limits, zoom level where the far (colour map) view kicks in, overlay opacity and wind arrow spacing.
 

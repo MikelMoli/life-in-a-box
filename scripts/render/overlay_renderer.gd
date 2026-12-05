@@ -4,9 +4,9 @@ extends Node2D
 ## (one pixel per tile, scaled up). Lives on its own CanvasLayer so the
 ## day/night tint does not affect readability.
 
-enum Mode { NONE, TEMPERATURE, HUMIDITY, ALTITUDE, VEGETATION, WIND }
+enum Mode { NONE, TEMPERATURE, HUMIDITY, ALTITUDE, VEGETATION, WIND, PLANT_TOXICITY, PLANT_SEED_WEIGHT }
 
-const MODE_NAMES := ["None", "Temperature", "Humidity", "Altitude", "Vegetation", "Wind"]
+const MODE_NAMES := ["None", "Temperature", "Humidity", "Altitude", "Vegetation", "Wind", "Plant toxicity", "Plant seed weight"]
 
 ## Seconds between refreshes of layers that change over time.
 const DYNAMIC_REFRESH := 0.5
@@ -15,6 +15,7 @@ var mode: Mode = Mode.NONE
 
 var _world: WorldData
 var _vegetation: Vegetation
+var _plants: Plants
 var _sprite: Sprite2D
 var _image: Image
 var _texture: ImageTexture
@@ -33,9 +34,10 @@ func _ready() -> void:
 	_hum_gradient.colors = PackedColorArray([Color("#8d5524"), Color("#f1f1e6"), Color("#1565c0")])
 
 
-func setup(world: WorldData, vegetation: Vegetation, tile_size: int) -> void:
+func setup(world: WorldData, vegetation: Vegetation, plants: Plants, tile_size: int) -> void:
 	_world = world
 	_vegetation = vegetation
+	_plants = plants
 	if _sprite == null:
 		_sprite = Sprite2D.new()
 		_sprite.centered = false
@@ -59,7 +61,8 @@ func set_mode(m: Mode) -> void:
 
 
 func _process(delta: float) -> void:
-	if mode == Mode.VEGETATION and _sprite and _sprite.visible:
+	var dynamic := mode == Mode.VEGETATION or mode == Mode.PLANT_TOXICITY or mode == Mode.PLANT_SEED_WEIGHT
+	if dynamic and _sprite and _sprite.visible:
 		_refresh_timer -= delta
 		if _refresh_timer <= 0.0:
 			_refresh_timer = DYNAMIC_REFRESH
@@ -69,6 +72,8 @@ func _process(delta: float) -> void:
 func _repaint() -> void:
 	var w := _world.width
 	var sea := _world.sea_level
+	var tile_plant := _plants.tile_plant
+	var plant_genes := _plants.genes
 	for y in _world.height:
 		for x in w:
 			var i := y * w + x
@@ -91,5 +96,11 @@ func _repaint() -> void:
 				Mode.VEGETATION:
 					var g := _vegetation.grass[i]
 					c = Color(0.1, 0.1, 0.1, 0.6).lerp(Color(0.2, 0.95, 0.2, 1.0), g)
+				Mode.PLANT_TOXICITY, Mode.PLANT_SEED_WEIGHT:
+					var p := tile_plant[i]
+					if p >= 0:
+						var gene := PlantGenome.TOXICITY if mode == Mode.PLANT_TOXICITY else PlantGenome.SEED_WEIGHT
+						var v := plant_genes[p * Plants.G + gene]
+						c = _temp_gradient.sample(v)
 			_image.set_pixel(x, y, c)
 	_texture.update(_image)

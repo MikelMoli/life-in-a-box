@@ -19,6 +19,7 @@ var _pause_button: Button
 var _max_button: Button
 var _overlay_option: OptionButton
 var _loading_label: Label
+var _stats_label: Label
 
 
 func _ready() -> void:
@@ -73,6 +74,15 @@ func _ready() -> void:
 	_tile_label.custom_minimum_size = Vector2(260, 0)
 	info.add_child(_tile_label)
 
+	# --- Bottom-right: population stats ---
+	var stats := PanelContainer.new()
+	stats.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	stats.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	stats.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(stats)
+	_stats_label = Label.new()
+	stats.add_child(_stats_label)
+
 	# --- Centre: loading message ---
 	_loading_label = Label.new()
 	_loading_label.text = "Generating world..."
@@ -121,6 +131,10 @@ func update_status(clock: SimClock, ticks_this_frame: int) -> void:
 	else:
 		_speed_label.text = "x%s" % _fmt_speed(clock.speed)
 	_perf_label.text = "%d FPS" % Engine.get_frames_per_second()
+
+
+func set_stats(text: String) -> void:
+	_stats_label.text = text
 
 
 func set_tile_info(text: String) -> void:

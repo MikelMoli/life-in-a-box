@@ -17,8 +17,10 @@ var world: WorldData
 var wind: Wind
 var clock: SimClock
 var vegetation: Vegetation
+var plants: Plants
 
 var _terrain: TerrainRenderer
+var _plant_renderer: PlantRenderer
 var _day_night: DayNight
 var _camera: CameraController
 var _overlay: OverlayRenderer
@@ -27,6 +29,7 @@ var _hud: Hud
 var _ready_to_run := false
 var _ticks_last_frame := 0
 var _max_budget_ms: float
+var _stats_timer := 0.0
 
 
 func _ready() -> void:
@@ -35,6 +38,10 @@ func _ready() -> void:
 	_terrain = TerrainRenderer.new()
 	_terrain.name = "Terrain"
 	add_child(_terrain)
+
+	_plant_renderer = PlantRenderer.new()
+	_plant_renderer.name = "Plants"
+	add_child(_plant_renderer)
 
 	_day_night = DayNight.new()
 	_day_night.name = "DayNight"
@@ -85,10 +92,13 @@ func _build_world(world_seed: int) -> void:
 	# Start in the morning so the first thing you see is daylight.
 	clock.tick = int(clock.ticks_per_day * 0.3)
 	vegetation = Vegetation.new(world, biomes)
+	plants = Plants.new(world, wind, biomes)
+	plants.populate(Config.get_int("population.initial_evolving_plants", 2000))
 
 	_terrain.setup(world, biomes)
 	var ts := _terrain.tile_size
-	_overlay.setup(world, vegetation, ts)
+	_plant_renderer.setup(plants, world, ts)
+	_overlay.setup(world, vegetation, plants, ts)
 	_wind_overlay.setup(world, wind, clock, ts)
 	_camera.configure(Vector2(world.width, world.height) * ts)
 	_terrain.update_lod(_camera.zoom.x)
@@ -115,11 +125,13 @@ func _process(delta: float) -> void:
 	_day_night.update_time(clock.time_of_day())
 	_hud.update_status(clock, _ticks_last_frame)
 	_update_tile_info()
+	_update_stats(delta)
 
 
 ## One fixed simulation step. Every system advances here, in order.
 func _sim_tick() -> void:
 	vegetation.tick(clock.tick_day_fraction())
+	plants.tick(clock.tick_day_fraction(), clock.tick_seconds(), clock.elapsed_seconds())
 	clock.advance()
 	_ticks_last_frame += 1
 
@@ -155,9 +167,9 @@ func _on_overlay(mode: int) -> void:
 
 func _update_tile_info() -> void:
 	var ts := float(_terrain.tile_size)
-	var p := get_global_mouse_position() / ts
-	var x := int(floor(p.x))
-	var y := int(floor(p.y))
+	var mp := get_global_mouse_position() / ts
+	var x := int(floor(mp.x))
+	var y := int(floor(mp.y))
 	if not world.in_bounds(x, y):
 		_hud.set_tile_info("")
 		return
@@ -166,7 +178,7 @@ func _update_tile_info() -> void:
 	var elev_m := maxf(world.altitude[i] - sea, 0.0) / (1.0 - sea) * Config.get_float("world.terrain.max_elevation_m", 4500.0)
 	var w := wind.sample(Vector2(x + 0.5, y + 0.5), clock.elapsed_seconds())
 	var wind_deg := fposmod(rad_to_deg(w.angle()), 360.0)
-	_hud.set_tile_info("Tile (%d, %d)  %s\nElevation: %d m\nTemperature: %.1f °C\nHumidity: %d %%\nGrass: %d %%\nWater distance: %d tiles\nWind: %.2f towards %d°" % [
+	var info := "Tile (%d, %d)  %s\nElevation: %d m\nTemperature: %.1f °C\nHumidity: %d %%\nGrass: %d %%\nWater distance: %d tiles\nWind: %.2f towards %d°" % [
 		x, y, biomes.names[world.biome[i]],
 		int(elev_m),
 		world.temperature[i],
@@ -174,4 +186,23 @@ func _update_tile_info() -> void:
 		int(vegetation.grass[i] * 100.0),
 		world.water_distance[i],
 		w.length(), int(wind_deg),
+	]
+	var plant := plants.tile_plant[i]
+	if plant >= 0:
+		info += "\n\n" + plants.describe(plant)
+	_hud.set_tile_info(info)
+
+
+func _update_stats(delta: float) -> void:
+	_stats_timer -= delta
+	if _stats_timer > 0.0:
+		return
+	_stats_timer = 0.5
+	var counts := plants.count_by_kind()
+	var parts := PackedStringArray()
+	for k in counts.size():
+		parts.append("%s %d" % [plants.kind_names[k], counts[k]])
+	_hud.set_stats("Plants: %d  (%s)   Seeds flying: %d   Mean toxicity: %.2f   Mean seed weight: %.2f" % [
+		plants.count, ", ".join(parts), plants.seed_count,
+		plants.mean_gene(PlantGenome.TOXICITY), plants.mean_gene(PlantGenome.SEED_WEIGHT),
 	])

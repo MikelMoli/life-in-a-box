@@ -92,6 +92,60 @@
 		"temperature_tolerance_c": 18.0,
 		"tiles_updated_per_tick_fraction": 0.05
 	},
+	"plants": {
+		"max_plants": 12000,
+		"max_seeds": 4000,
+		"updates_per_tick_fraction": 0.1,
+		"photosynthesis_per_day": 1.2,
+		"maintenance_per_day": 0.35,
+		"max_energy": 3.0,
+		"starting_energy": 0.6,
+		"toxicity_energy_cost": 0.6,
+		"toxicity_growth_penalty": 0.5,
+		"tolerance_cost": 0.35,
+		"crowding_strength": 0.6,
+		"seed_energy_cost": 0.12,
+		"reproduction_energy_threshold": 1.2,
+		"reproduction_cooldown_days": 1.0,
+		"starvation_days": 3.0,
+		"germination_base": 0.55,
+		"germination_heavy_bonus": 0.6,
+		"seed_release_height": 1.5,
+		"seed_fall_speed": 0.5,
+		"seed_wind_carry": 2.5,
+		"seed_max_flight_seconds": 30.0,
+		"mutation_step": 0.08,
+		"genes": {
+			"toxicity":           { "min": 0.0,   "max": 1.0 },
+			"seed_weight":        { "min": 0.0,   "max": 1.0 },
+			"temp_optimum":       { "min": -15.0, "max": 35.0 },
+			"temp_tolerance":     { "min": 2.0,   "max": 25.0 },
+			"humidity_optimum":   { "min": 0.0,   "max": 1.0 },
+			"humidity_tolerance": { "min": 0.05,  "max": 0.6 },
+			"growth_rate":        { "min": 0.05,  "max": 1.0 },
+			"adult_size":         { "min": 0.3,   "max": 1.0 },
+			"lifespan_days":      { "min": 4.0,   "max": 80.0 },
+			"seed_count":         { "min": 1.0,   "max": 12.0 },
+			"mutation_rate":      { "min": 0.01,  "max": 0.5 }
+		},
+		"kinds": {
+			"fruit_tree": {
+				"name": "Fruit tree",
+				"share": 0.4,
+				"genes": { "toxicity": 0.05, "seed_weight": 0.8, "temp_optimum": 18.0, "temp_tolerance": 10.0, "humidity_optimum": 0.6, "humidity_tolerance": 0.25, "growth_rate": 0.2, "adult_size": 1.0, "lifespan_days": 50.0, "seed_count": 3.0, "mutation_rate": 0.1 }
+			},
+			"berry_bush": {
+				"name": "Berry bush",
+				"share": 0.35,
+				"genes": { "toxicity": 0.2, "seed_weight": 0.4, "temp_optimum": 22.0, "temp_tolerance": 12.0, "humidity_optimum": 0.45, "humidity_tolerance": 0.3, "growth_rate": 0.5, "adult_size": 0.5, "lifespan_days": 15.0, "seed_count": 6.0, "mutation_rate": 0.1 }
+			},
+			"conifer": {
+				"name": "Conifer",
+				"share": 0.25,
+				"genes": { "toxicity": 0.1, "seed_weight": 0.15, "temp_optimum": 5.0, "temp_tolerance": 9.0, "humidity_optimum": 0.5, "humidity_tolerance": 0.3, "growth_rate": 0.15, "adult_size": 0.9, "lifespan_days": 60.0, "seed_count": 5.0, "mutation_rate": 0.1 }
+			}
+		}
+	},
 	"rendering": {
 		"far_zoom_threshold": 0.35,
 		"min_zoom": 0.08,
