@@ -79,11 +79,36 @@
 - **Bite size scales with body size** (size^0.75): big animals eat faster, so being big is viable.
 - **Reach**: an animal can only eat the part of a plant within its reach (its size vs the plant's size),
   so big herbivores browse trees that small ones cannot reach — a niche of their own.
+  *Fixed in milestone 4*: an animal reaches up to size / `plant_reach_factor`; a plant within that height can be
+  eaten whole, a taller one only down to the part out of reach (adult size − reach). Before, small animals could
+  eat a fraction of whatever was left, so repeated nibbling killed whole trees.
 - Animals stop eating when the food on the tile runs low and go look for more (instead of nibbling regrowth).
 - Wandering is slow; most movement happens when going somewhere (food, water, mate), since movement costs
   energy proportional to size.
 - Without predators (milestone 4), the small fast-breeding herbivore tends to outcompete the others and
   carnivores can only scavenge. This is expected and is what predation is meant to balance.
+
+### Predation balance (milestone 4)
+
+Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60 simulated days:
+
+- **Trophic efficiency below 100 %**: a corpse holds size × 1.0 meat (was 2.0) and meat gives 1.0 energy per unit
+  (was 1.5). Before, eating a Hopper gave a Stalker more energy than the Hopper itself held, and predators boomed
+  and exterminated every prey within ~3 weeks.
+- **Predators breed slower than their prey**: Stalker litter 2 (was 3) and maturity 10 days (was 7). With the old
+  values Stalkers went from 60 to ~450 in 12 days and wiped out the Hoppers even with no other species around.
+- **Prey is not free food**: sleeping animals may hear a hunter very close, and a prey that spots a hunter warns
+  its herd (sociability). Without this, nocturnal Stalkers fed almost only on sleeping Hoppers and overshot.
+- **Packs only for big game** (`pack_join_min_prey_size`): sharing a Hopper among four Stalkers starved them all.
+- **Result**: the Hopper–Stalker pair now coexists for 60 days in the replica (two seeds), but as wide
+  boom-and-bust cycles (Hoppers ~120 → ~4,400–5,000, Stalkers ~40 → ~300) rather than a steady state, and the
+  Hopper peaks can touch the 5,000 cap, so the cap is not yet fully out of the picture.
+- **Open issue — herbivore overshoot**: every herbivore (even Grazers alone) multiplies until grass and plants
+  collapse (mean grass ~0.13), and at that level only the Hopper can live. Hoppers multiply so fast (×15 in
+  8 days) that they crash the grass before predation can respond, so in the replica Grazers and Foragers still die
+  out by day ~20 and the four-species coexistence is not reached yet. Candidate fixes are listed in
+  [ROADMAP.md](ROADMAP.md) under "Balance" and need a decision (they change milestone 3 feeding rules or the
+  starting species).
 
 ### Combat and hunting
 
@@ -94,6 +119,34 @@
   hunger and number of pack mates nearby.
 - **Packs**: the attack is collective (blows add up), but the prey defends individually (it hits one specific
   attacker, who takes the full wound). Meat is shared.
+
+#### How it works (milestone 4)
+
+- **Hit points** = size × (1 + defence). Combat damage per second = (small floor + attack) × size^0.75, scaled by
+  the attacker's health and reduced by the target's defence (up to 60 % at defence 1).
+- **Wounds**: every point of combat damage lowers health and adds the same amount of wound. Health cannot recover
+  past 1 − wounds, and wounds heal slowly (only while fed). Wounds slow the animal down and make it take more
+  damage. Sickness (poisonous plants, rotten meat) slows it down too.
+- **Hunting decision**: only animals with enough meat efficiency (diet) hunt. When hungry, each one compares the
+  best food in sight with every possible prey in sight:
+  score = meat (prey size, split among the pack) × chance to catch it (speed ratio; a sleeping prey is a sure
+  catch) − caution × expected wound. The expected wound comes from a simulated fight: time for the pack to kill the
+  prey × the prey's damage against this hunter's defence, times the chance of being the one it fights back
+  (1 / pack size), plus a penalty if that wound could kill it. Caution = (1 − aggressiveness), reduced by hunger.
+  Kin (same lineage and genetically compatible) are never prey.
+- **Packs**: pack mates are awake kin within a few tiles; they count weighted by the sociability of both. When an
+  animal starts a hunt, each pack mate that is hungry enough joins with probability = its sociability, but only
+  for big game (prey at least 0.6 × the hunter's size); small prey is hunted alone and not shared.
+  The prey strikes back at the first attacker that reached it (until it loses contact). When the prey dies every
+  hunter goes to its corpse, so the meat is shared.
+- **Escape**: a prey runs when it sees its hunter, and keeps running while that hunter is still hunting nearby.
+  It **warns its herd**: kin nearby run too, with probability sociability × sociability, so herding protects.
+  A cornered prey stays and fights.
+- **Sleeping animals are vulnerable**: they do not see hunters, only may hear them when very close; the first blow
+  on a sleeping animal deals double damage (then it wakes up running). Nocturnal hunters thus find a niche in
+  diurnal prey, and vice versa.
+- Hunters give up after a while, when the prey gets away or when they are badly hurt (aggressive ones hold on
+  longer).
 
 ### Decision making
 
@@ -196,7 +249,7 @@ with `WorkerThreadPool`.
 | 1 | Project skeleton, config system, world generation (relief, rivers, lakes, wind, climate, biomes), terrain rendering with LOD, camera, day/night, data overlays, wind arrows, simple grass, time controls | ✅ Implemented (pending first run in Godot) |
 | 2 | Evolving plants: genome, growth, local shading competition, seeds carried by the wind, germination by tolerances, plant overlays | ✅ Implemented (pending first run in Godot) |
 | 3 | Animals I: genome, needs (hunger, thirst, rest), movement, eating grass/plants/carrion, asexual/sexual reproduction, mutation, death and corpses, batched rendering | ✅ Implemented (pending first run in Godot) |
-| 4 | Animals II: diet spectrum, hunting and combat, packs, carrion, sickness and toxins | ⏳ |
+| 4 | Animals II: diet spectrum, hunting and combat, packs, carrion, sickness and toxins | ✅ Implemented (pending first run in Godot; four-species balance still open, see "Predation balance") |
 | 5 | Hybrid brain (rules + small neural network), automatic species detection | ⏳ |
 | 6 | Procedural creature and plant sprites from genes, art overrides, species/diet/gene overlays | ⏳ |
 | 7 | Inspection panel, selection/follow, delete, family tree | ⏳ |

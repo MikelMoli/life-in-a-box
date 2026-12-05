@@ -173,7 +173,7 @@
 		"plant_bite_per_second": 0.3,
 		"plant_energy": 1.0,
 		"meat_bite_per_second": 0.4,
-		"meat_energy": 1.5,
+		"meat_energy": 1.0,
 		"toxin_sickness": 1.0,
 		"carrion_sickness": 1.0,
 		"diet_specialization_exponent": 0.8,
@@ -183,6 +183,37 @@
 		"mating_cooldown_days": 2.0,
 		"compatibility_threshold": 0.18,
 		"newborn_size_fraction": 0.4,
+		"combat": {
+			"hp_per_size": 1.0,
+			"hp_defense_bonus": 1.0,
+			"damage_per_second": 0.5,
+			"attack_floor": 0.1,
+			"defense_reduction": 0.6,
+			"contact_distance": 0.6,
+			"sleeping_damage_multiplier": 2.0,
+			"wound_heal_per_day": 0.25,
+			"wound_speed_penalty": 0.5,
+			"wound_vulnerability": 0.5,
+			"sickness_speed_penalty": 0.4,
+			"sleep_alert_distance": 2.0,
+			"sleep_alert_per_second": 0.2
+		},
+		"hunting": {
+			"min_meat_efficiency": 0.25,
+			"pack_radius": 6.0,
+			"max_pack_helpers": 5.0,
+			"pack_join_hunger": 0.2,
+			"pack_join_min_prey_size": 0.6,
+			"risk_weight": 1.5,
+			"hunger_risk_discount": 0.6,
+			"death_weight": 3.0,
+			"catch_speed_ratio_min": 0.7,
+			"min_hunt_value": 0.05,
+			"give_up_seconds": 12.0,
+			"give_up_distance_factor": 1.5,
+			"retreat_health": 0.35,
+			"herd_alarm_radius": 6.0
+		},
 		"mutation_step": 0.06,
 		"genes": {
 			"diet":               { "min": 0.0,   "max": 100.0 },
@@ -227,15 +258,15 @@
 			},
 			"stalker": {
 				"name": "Stalker",
-				"description": "Social pack carnivore (wolf-like). Hunting arrives in milestone 4; until then it scavenges.",
+				"description": "Social pack carnivore (wolf-like), nocturnal hunter",
 				"count": 60,
-				"genes": { "diet": 90, "reproduction": 95, "size": 1.1, "speed": 3.0, "defense": 0.2, "attack": 0.7, "color_hue": 0.0, "sight": 11, "night_vision": 0.6, "temp_optimum": 6, "temp_tolerance": 16, "habitat": 0.1, "toxin_resistance": 0.3, "carrion_tolerance": 0.4, "lifespan_days": 45, "litter_size": 3, "maturity_days": 7, "aggressiveness": 0.7, "sociability": 0.85, "mutation_rate": 0.1 }
+				"genes": { "diet": 90, "reproduction": 95, "size": 1.1, "speed": 3.0, "defense": 0.2, "attack": 0.7, "color_hue": 0.0, "sight": 11, "night_vision": 0.6, "temp_optimum": 6, "temp_tolerance": 16, "habitat": 0.1, "toxin_resistance": 0.3, "carrion_tolerance": 0.4, "lifespan_days": 45, "litter_size": 2, "maturity_days": 10, "aggressiveness": 0.7, "sociability": 0.85, "mutation_rate": 0.1 }
 			}
 		}
 	},
 	"corpses": {
 		"max_corpses": 3000,
-		"meat_per_size": 2.0,
+		"meat_per_size": 1.0,
 		"fresh_days": 1.0,
 		"rot_days": 3.0
 	},

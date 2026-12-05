@@ -15,11 +15,21 @@ extends RefCounted
 ##
 ## Dead animals leave a corpse ([Corpses]).
 ##
+## Combat and hunting (milestone 4): hit points depend on size and defence;
+## combat damage leaves wounds that heal slowly and make the animal slower and
+## more vulnerable. Meat-eaters weigh each possible prey in sight (meat for
+## them vs. the expected wound, given the prey's attack/defence vs. their own,
+## their hunger, aggressiveness and pack mates nearby) against the other food
+## in sight. Pack mates may join the hunt; their blows add up, but the prey
+## strikes back at one specific attacker, who takes the full wound. The kill
+## leaves a corpse that the hunters share. Prey that sees its hunter flees;
+## sleeping animals notice nothing until they are hit.
+##
 ## Storage: structure of arrays with a fixed capacity and a free list.
 ## A uniform spatial grid (rebuilt every tick) answers "who is near me".
 
-enum Action { WANDER, SEEK_FOOD, EAT, SEEK_WATER, DRINK, SLEEP, SEEK_MATE }
-const ACTION_NAMES := ["Wandering", "Looking for food", "Eating", "Going to water", "Drinking", "Sleeping", "Looking for a mate"]
+enum Action { WANDER, SEEK_FOOD, EAT, SEEK_WATER, DRINK, SLEEP, SEEK_MATE, HUNT, FLEE }
+const ACTION_NAMES := ["Wandering", "Looking for food", "Eating", "Going to water", "Drinking", "Sleeping", "Looking for a mate", "Hunting", "Fleeing"]
 
 enum Food { NONE, GRASS, PLANT, MEAT }
 
@@ -59,11 +69,16 @@ var action := PackedByteArray()
 var target_x := PackedFloat32Array()
 var target_y := PackedFloat32Array()
 var target_food := PackedByteArray()
-var target_id := PackedInt32Array()       ## Mate slot when seeking a mate.
+var target_id := PackedInt32Array()       ## Mate slot (seeking a mate) or prey slot (hunting).
+var target_uid := PackedInt64Array()      ## uid of the prey, to detect a reused slot.
 var energy := PackedFloat32Array()
 var hydration := PackedFloat32Array()     ## 0..1
 var fatigue := PackedFloat32Array()       ## 0..1+
-var health := PackedFloat32Array()        ## 0..1
+var health := PackedFloat32Array()        ## 0..1 (fraction of the hit points, see max_hp())
+var wounds := PackedFloat32Array()        ## 0..1: combat damage still unhealed; caps health.
+var threat := PackedInt32Array()          ## Attacker it flees from / strikes back at, or -1.
+var threat_uid := PackedInt64Array()
+var hunt_time := PackedFloat32Array()     ## Seconds spent on the current hunt.
 var sickness := PackedFloat32Array()      ## 0..1+
 var age_days := PackedFloat32Array()
 var cooldown_days := PackedFloat32Array()
@@ -75,6 +90,8 @@ var upkeep := PackedFloat32Array()
 var births := 0
 var deaths := 0
 var deaths_by_cause := {}
+var hunts_started := 0
+var kills := 0
 
 # --- Spatial grid ------------------------------------------------------------------
 var _cell := 8
@@ -130,6 +147,42 @@ var _offspring_cost: float
 var _mating_cooldown: float
 var _compat: float
 var _newborn: float
+# Combat.
+var _hp_per_size: float
+var _hp_def_bonus: float
+var _dps_base: float
+var _attack_floor: float
+var _def_reduction: float
+var _contact: float
+var _sleep_dmg_mult: float
+var _wound_heal: float
+var _wound_slow: float
+var _wound_vuln: float
+var _sick_slow: float
+var _sleep_alert_dist: float
+var _sleep_alert_rate: float
+# Hunting.
+var _min_meat_eff: float
+var _pack_radius: float
+var _max_helpers: float
+var _join_hunger: float
+var _join_min_prey: float
+var _risk_weight: float
+var _hunger_risk: float
+var _death_weight: float
+var _catch_min: float
+var _min_hunt_value: float
+var _give_up_s: float
+var _give_up_dist: float
+var _retreat_health: float
+var _alarm_radius: float
+
+var _daylight := 1.0
+# Scratch results of the food/prey searches (own members, reused every decision).
+var _found_tile := -1
+var _found_food := Food.NONE
+var _found_prey := -1
+var _pack := PackedInt32Array()
 
 
 func _init(world: WorldData, biomes: Biomes, vegetation: Vegetation, plants: Plants, corpses: Corpses) -> void:
@@ -159,10 +212,15 @@ func _init(world: WorldData, biomes: Biomes, vegetation: Vegetation, plants: Pla
 	target_y.resize(capacity)
 	target_food.resize(capacity)
 	target_id.resize(capacity)
+	target_uid.resize(capacity)
 	energy.resize(capacity)
 	hydration.resize(capacity)
 	fatigue.resize(capacity)
 	health.resize(capacity)
+	wounds.resize(capacity)
+	threat.resize(capacity)
+	threat_uid.resize(capacity)
+	hunt_time.resize(capacity)
 	sickness.resize(capacity)
 	age_days.resize(capacity)
 	cooldown_days.resize(capacity)
@@ -221,6 +279,33 @@ func _read_config() -> void:
 	_mating_cooldown = Config.get_float("animals.mating_cooldown_days", 2.0)
 	_compat = Config.get_float("animals.compatibility_threshold", 0.18)
 	_newborn = Config.get_float("animals.newborn_size_fraction", 0.4)
+	_hp_per_size = maxf(Config.get_float("animals.combat.hp_per_size", 1.0), 0.01)
+	_hp_def_bonus = Config.get_float("animals.combat.hp_defense_bonus", 1.0)
+	_dps_base = Config.get_float("animals.combat.damage_per_second", 0.5)
+	_attack_floor = Config.get_float("animals.combat.attack_floor", 0.1)
+	_def_reduction = clampf(Config.get_float("animals.combat.defense_reduction", 0.6), 0.0, 1.0)
+	_contact = Config.get_float("animals.combat.contact_distance", 0.6)
+	_sleep_dmg_mult = Config.get_float("animals.combat.sleeping_damage_multiplier", 2.0)
+	_wound_heal = Config.get_float("animals.combat.wound_heal_per_day", 0.25)
+	_wound_slow = clampf(Config.get_float("animals.combat.wound_speed_penalty", 0.5), 0.0, 0.95)
+	_wound_vuln = Config.get_float("animals.combat.wound_vulnerability", 0.5)
+	_sick_slow = clampf(Config.get_float("animals.combat.sickness_speed_penalty", 0.4), 0.0, 0.95)
+	_sleep_alert_dist = Config.get_float("animals.combat.sleep_alert_distance", 3.0)
+	_sleep_alert_rate = Config.get_float("animals.combat.sleep_alert_per_second", 0.5)
+	_min_meat_eff = Config.get_float("animals.hunting.min_meat_efficiency", 0.25)
+	_pack_radius = Config.get_float("animals.hunting.pack_radius", 6.0)
+	_max_helpers = Config.get_float("animals.hunting.max_pack_helpers", 5.0)
+	_join_hunger = Config.get_float("animals.hunting.pack_join_hunger", 0.2)
+	_join_min_prey = Config.get_float("animals.hunting.pack_join_min_prey_size", 0.6)
+	_risk_weight = Config.get_float("animals.hunting.risk_weight", 1.5)
+	_hunger_risk = Config.get_float("animals.hunting.hunger_risk_discount", 0.6)
+	_death_weight = Config.get_float("animals.hunting.death_weight", 3.0)
+	_catch_min = clampf(Config.get_float("animals.hunting.catch_speed_ratio_min", 0.7), 0.0, 0.95)
+	_min_hunt_value = Config.get_float("animals.hunting.min_hunt_value", 0.05)
+	_give_up_s = Config.get_float("animals.hunting.give_up_seconds", 12.0)
+	_give_up_dist = Config.get_float("animals.hunting.give_up_distance_factor", 1.5)
+	_retreat_health = Config.get_float("animals.hunting.retreat_health", 0.35)
+	_alarm_radius = Config.get_float("animals.hunting.herd_alarm_radius", 6.0)
 
 
 # ==== Setup ==========================================================================
@@ -303,6 +388,11 @@ func spawn(p: Vector2, species_id: int, src: PackedFloat32Array, offset: int, ge
 	action[a] = Action.WANDER
 	target_food[a] = Food.NONE
 	target_id[a] = -1
+	target_uid[a] = -1
+	threat[a] = -1
+	threat_uid[a] = -1
+	hunt_time[a] = 0.0
+	wounds[a] = 0.0
 	var base := a * G
 	for g in G:
 		genes[base + g] = src[offset + g]
@@ -379,16 +469,56 @@ func _meat_efficiency(base: int) -> float:
 	return pow(d, _diet_exp)
 
 
-## Fraction of plant [param p]'s biomass that animal [param a] can reach:
-## small animals cannot browse tall trees, which gives big herbivores a niche.
-func _reach_fraction(a: int, p: int) -> float:
-	var plant_size := _plants.growth[p] * _plants.gene(p, PlantGenome.ADULT_SIZE)
-	return clampf(size_of(a) / maxf(plant_size * _reach, 0.01), 0.1, 1.0)
+## Biomass of plant [param p] that animal [param a] can eat. An animal
+## reaches up to size / plant_reach_factor. A plant within that height can be
+## eaten whole; a taller one only down to the part out of reach (adult size −
+## reach), so small animals strip the lower foliage of tall trees but cannot
+## kill them: big herbivores keep the trees as a niche of their own.
+func _reachable_biomass(a: int, p: int) -> float:
+	var adult := _plants.gene(p, PlantGenome.ADULT_SIZE)
+	var biomass := _plants.growth[p] * adult
+	var reach := size_of(a) / maxf(_reach, 0.01)
+	if biomass <= reach:
+		return biomass
+	return maxf(biomass - maxf(adult - reach, 0.0), 0.0)
 
 
 ## Food an animal can take per second: bigger mouths eat faster.
 func _bite(a: int, base_rate: float) -> float:
 	return base_rate * pow(size_of(a), 0.75)
+
+
+## Hit points at full health: bigger and better armoured animals take more.
+func max_hp(a: int) -> float:
+	return _hp_per_size * size_of(a) * (1.0 + _hp_def_bonus * genes[a * G + AnimalGenome.DEFENSE])
+
+
+## Damage dealt per second in a fight (in hit points, before the target's defence).
+func _dps(a: int) -> float:
+	var att := genes[a * G + AnimalGenome.ATTACK]
+	return _dps_base * (_attack_floor + att) * pow(size_of(a), 0.75) * (0.5 + 0.5 * clampf(health[a], 0.0, 1.0))
+
+
+## Speed multiplier from the animal's condition: poor health, wounds and
+## sickness slow it down.
+func _condition_speed(a: int) -> float:
+	return (0.5 + 0.5 * clampf(health[a], 0.0, 1.0)) * (1.0 - _wound_slow * wounds[a]) * (1.0 - _sick_slow * minf(sickness[a], 1.0))
+
+
+## Current top speed in tiles per second on the tile it stands on.
+func speed_of(a: int) -> float:
+	var base := a * G
+	var t := _world.index_at(Vector2(pos_x[a], pos_y[a]))
+	return genes[base + AnimalGenome.SPEED] * _terrain_factor(base, t) * _condition_speed(a)
+
+
+func _contact_distance(a: int, b: int) -> float:
+	return _contact + 0.25 * (size_of(a) + size_of(b))
+
+
+func _in_contact(a: int, b: int) -> bool:
+	var d := _contact_distance(a, b)
+	return Vector2(pos_x[a], pos_y[a]).distance_squared_to(Vector2(pos_x[b], pos_y[b])) <= d * d
 
 
 func _sight(a: int, daylight: float) -> float:
@@ -425,6 +555,7 @@ func _terrain_factor(base: int, t: int) -> float:
 
 func tick(dt_s: float, day_fraction: float, daylight: float) -> void:
 	_tick += 1
+	_daylight = daylight
 	_rebuild_grid()
 	var slot := _tick % _interval
 	for a in high_water:
@@ -435,6 +566,8 @@ func tick(dt_s: float, day_fraction: float, daylight: float) -> void:
 		if a % _interval == slot:
 			_decide(a, daylight)
 		_act(a, dt_s)
+		if threat[a] >= 0 and alive[a] == 1:
+			_defend(a, dt_s)
 	# Shrink high_water past trailing free slots.
 	while high_water > 0 and alive[high_water - 1] == 0:
 		high_water -= 1
@@ -467,17 +600,29 @@ func _update_needs(a: int, dt: float, daylight: float) -> bool:
 	if hydration[a] <= 0.0:
 		hydration[a] = 0.0
 		health[a] -= _dehyd_dmg * dt
+	# Wounds heal slowly, and only when the animal is fed.
+	if wounds[a] > 0.0 and energy[a] > cap * 0.3:
+		wounds[a] = maxf(wounds[a] - _wound_heal * dt, 0.0)
 	if sickness[a] > 0.0:
 		health[a] -= _sick_dmg * minf(sickness[a], 1.0) * dt
 		sickness[a] = maxf(sickness[a] - _sick_recovery * (0.5 + genes[base + AnimalGenome.TOXIN_RESISTANCE]) * dt, 0.0)
-	elif energy[a] > cap * 0.3 and hydration[a] > 0.3:
-		health[a] = minf(health[a] + _heal * dt, 1.0)
+	elif energy[a] > cap * 0.3 and hydration[a] > 0.3 and health[a] < 1.0 - wounds[a]:
+		# Health recovers, but not past what the open wounds allow.
+		health[a] = minf(health[a] + _heal * dt, 1.0 - wounds[a])
 
 	age_days[a] += dt
 	cooldown_days[a] -= dt
 
 	if health[a] <= 0.0:
-		var cause := "starvation" if energy[a] <= 0.0 else ("thirst" if hydration[a] <= 0.0 else ("sickness" if sickness[a] > 0.0 else "climate"))
+		var cause := "climate"
+		if energy[a] <= 0.0:
+			cause = "starvation"
+		elif hydration[a] <= 0.0:
+			cause = "thirst"
+		elif sickness[a] > 0.0:
+			cause = "sickness"
+		elif wounds[a] > 0.0:
+			cause = "wounds"
 		kill(a, cause)
 		return false
 	if age_days[a] >= genes[base + AnimalGenome.LIFESPAN_DAYS]:
@@ -493,6 +638,9 @@ func _decide(a: int, daylight: float) -> void:
 	var rest_time := (daylight > 0.5) if is_nocturnal(a) else (daylight < 0.3)
 	var sleepy := fatigue[a] + (0.35 if rest_time else 0.0)
 
+	# Chases and escapes run until they end by themselves (see _hunt and _flee).
+	if action[a] == Action.HUNT or action[a] == Action.FLEE:
+		return
 	# Keep sleeping unless something is urgent.
 	if action[a] == Action.SLEEP and fatigue[a] > 0.05 and hunger < 0.85 and thirst < 0.85:
 		return
@@ -522,8 +670,7 @@ func _decide(a: int, daylight: float) -> void:
 		Action.SEEK_WATER:
 			action[a] = Action.SEEK_WATER
 		Action.SEEK_FOOD:
-			if not _find_food(a, daylight):
-				_start_wander(a)
+			_choose_food(a, daylight)
 		Action.SLEEP:
 			action[a] = Action.SLEEP
 		Action.SEEK_MATE:
@@ -540,9 +687,29 @@ func _start_wander(a: int) -> void:
 	dir_y[a] = sin(ang)
 
 
-## Looks for the most rewarding food within sight. Sets the target and
-## returns true if something was found.
-func _find_food(a: int, daylight: float) -> bool:
+## Picks what to eat: the best food in sight, or a hunt if some prey is worth
+## more than that once the risk is counted.
+func _choose_food(a: int, daylight: float) -> void:
+	var food_score := _find_food(a, daylight)
+	if _meat_efficiency(a * G) >= _min_meat_eff:
+		var hunt_score := _find_prey(a, daylight)
+		if _found_prey >= 0 and hunt_score > food_score and hunt_score > _min_hunt_value:
+			_start_hunt(a, _found_prey)
+			return
+	if _found_tile < 0:
+		_start_wander(a)
+		return
+	var w := _world.width
+	action[a] = Action.SEEK_FOOD
+	target_food[a] = _found_food
+	target_x[a] = _found_tile % w + 0.5
+	target_y[a] = _found_tile / w + 0.5
+
+
+## Looks for the most rewarding food (grass, plants, carrion) within sight.
+## Returns its score (energy it is worth, discounted by distance) and leaves
+## the tile and food kind in _found_tile / _found_food (-1 if none).
+func _find_food(a: int, daylight: float) -> float:
 	var base := a * G
 	var eff_p := _plant_efficiency(base)
 	var eff_m := _meat_efficiency(base)
@@ -589,8 +756,7 @@ func _find_food(a: int, daylight: float) -> bool:
 				var p := tile_plant[t]
 				if p >= 0:
 					var tox := _plants.gene(p, PlantGenome.TOXICITY)
-					var biomass := _plants.growth[p] * _plants.gene(p, PlantGenome.ADULT_SIZE)
-					var s2 := biomass * _reach_fraction(a, p) * _plant_energy * eff_p * (1.0 - tox * (1.0 - tox_res)) * falloff
+					var s2 := _reachable_biomass(a, p) * _plant_energy * eff_p * (1.0 - tox * (1.0 - tox_res)) * falloff
 					if s2 > best_score:
 						best_score = s2
 						best_t = t
@@ -604,13 +770,152 @@ func _find_food(a: int, daylight: float) -> bool:
 						best_score = s3
 						best_t = t
 						best_food = Food.MEAT
-	if best_t < 0:
+	_found_tile = best_t
+	_found_food = best_food
+	return best_score
+
+
+## Weighs every possible prey in sight and returns the best hunting score:
+## the meat it would get (its share if the pack helps) times the chance of
+## catching it, minus the expected wound weighted by caution. The prey is
+## left in _found_prey (-1 if none) and the pack mates nearby in _pack.
+func _find_prey(a: int, daylight: float) -> float:
+	_found_prey = -1
+	_pack.clear()
+	var base := a * G
+	var r := _sight(a, daylight)
+	var p := Vector2(pos_x[a], pos_y[a])
+	var near := query(p, maxf(r, _pack_radius))
+
+	# Pack mates: awake, genetically compatible animals of the same lineage
+	# close by. Sociability (of both) decides how much they count.
+	var soc := genes[base + AnimalGenome.SOCIABILITY]
+	var helpers := 0.0
+	var pack_r2 := _pack_radius * _pack_radius
+	for b in near:
+		if b == a or species[b] != species[a]:
+			continue
+		if action[b] == Action.SLEEP or action[b] == Action.FLEE:
+			continue
+		if p.distance_squared_to(Vector2(pos_x[b], pos_y[b])) > pack_r2:
+			continue
+		if _meat_efficiency(b * G) < _min_meat_eff or genome_def.distance(genes, base, b * G) > _compat:
+			continue
+		helpers += soc * genes[b * G + AnimalGenome.SOCIABILITY]
+		_pack.append(b)
+	helpers = minf(helpers, _max_helpers)
+
+	var size_a := size_of(a)
+	var cap := _cap_per_size * size_a
+	var hunger := 1.0 - energy[a] / maxf(cap, 0.001)
+	# Aggressive and hungry animals take more risks.
+	var caution := (1.0 - genes[base + AnimalGenome.AGGRESSIVENESS]) * (1.0 - hunger * _hunger_risk)
+	var eff_m := _meat_efficiency(base)
+	var my_speed := speed_of(a)
+	var my_hp := maxf(max_hp(a), 0.001)
+	var my_dps := _dps(a)
+	var my_defense := genes[base + AnimalGenome.DEFENSE]
+	var vulnerability := 1.0 + _wound_vuln * wounds[a]
+	var r2 := r * r
+	var best_score := -INF
+	for b in near:
+		if b == a:
+			continue
+		var d2 := p.distance_squared_to(Vector2(pos_x[b], pos_y[b]))
+		if d2 > r2:
+			continue
+		var bb := b * G
+		var asleep := action[b] == Action.SLEEP
+		var size_b := size_of(b)
+		# Small prey is hunted alone: the pack only joins for big game.
+		var mates := helpers if size_b >= _join_min_prey * size_a else 0.0
+		var gain := minf(size_b * _corpses.meat_per_size / (1.0 + mates), cap - energy[a]) * _meat_energy * eff_m
+		if gain <= 0.0:
+			continue
+		var catch_chance := 1.0
+		if not asleep:
+			var ratio := my_speed / maxf(speed_of(b), 0.01)
+			catch_chance = clampf((ratio - _catch_min) / (1.0 - _catch_min), 0.05, 1.0)
+		# Expected fight: how long the pack needs to kill it and how much
+		# damage it deals meanwhile to the attacker it fights back against.
+		var pack_dps := my_dps * (1.0 - _def_reduction * genes[bb + AnimalGenome.DEFENSE]) * (1.0 + mates)
+		var fight_s := health[b] * max_hp(b) / maxf(pack_dps, 0.0001)
+		var prey_dps := _dps(b) * (1.0 - _def_reduction * my_defense) * vulnerability * (0.5 if asleep else 1.0)
+		var wound := prey_dps * fight_s / my_hp
+		var loss := (1.0 / (1.0 + mates)) * (minf(wound, health[a]) + (_death_weight if wound >= health[a] else 0.0))
+		var score := gain * catch_chance / (1.0 + sqrt(d2) * 0.3) - _risk_weight * caution * cap * loss
+		if score <= best_score:
+			continue
+		# Kin are not prey (checked last: the genetic distance is the costly part).
+		if species[b] == species[a] and genome_def.distance(genes, base, bb) <= _compat:
+			continue
+		best_score = score
+		_found_prey = b
+	return best_score
+
+
+## Starts hunting [param b]; pack mates found by _find_prey may join in
+## (only for big game: prey of at least pack_join_min_prey_size × own size).
+func _start_hunt(a: int, b: int) -> void:
+	_set_hunt(a, b)
+	hunts_started += 1
+	if size_of(b) < _join_min_prey * size_of(a):
+		return
+	for m in _pack:
+		var act := action[m]
+		if act == Action.HUNT or act == Action.FLEE or act == Action.SLEEP or act == Action.DRINK:
+			continue
+		var hunger := 1.0 - energy[m] / maxf(_capacity_of(m), 0.001)
+		if hunger < _join_hunger or _rng.randf() >= genes[m * G + AnimalGenome.SOCIABILITY]:
+			continue
+		_set_hunt(m, b)
+
+
+func _set_hunt(a: int, b: int) -> void:
+	action[a] = Action.HUNT
+	target_id[a] = b
+	target_uid[a] = uid[b]
+	target_x[a] = pos_x[b]
+	target_y[a] = pos_y[b]
+	hunt_time[a] = 0.0
+
+
+## Is animal [param h] (whose uid should be [param h_uid]) hunting [param prey]?
+func _is_hunting(h: int, h_uid: int, prey: int) -> bool:
+	return h >= 0 and alive[h] == 1 and uid[h] == h_uid and action[h] == Action.HUNT and target_id[h] == prey
+
+
+## Should [param a] keep running from hunter [param h]? While it is still on
+## a hunt (after it or after a herd mate) and not far away.
+func _still_threatened(a: int, h: int, h_uid: int) -> bool:
+	if h < 0 or alive[h] == 0 or uid[h] != h_uid or action[h] != Action.HUNT:
 		return false
-	action[a] = Action.SEEK_FOOD
-	target_food[a] = best_food
-	target_x[a] = best_t % w + 0.5
-	target_y[a] = best_t / w + 0.5
-	return true
+	var safe := _sight(a, _daylight) * _give_up_dist
+	return Vector2(pos_x[a], pos_y[a]).distance_squared_to(Vector2(pos_x[h], pos_y[h])) <= safe * safe
+
+
+func _start_flee(b: int, attacker: int) -> void:
+	action[b] = Action.FLEE
+	threat[b] = attacker
+	threat_uid[b] = uid[attacker]
+
+
+## Prey [param b] warns its herd: kin nearby (even asleep) may run from
+## [param hunter] too. The chance grows with sociability, so living in a herd
+## protects.
+func _raise_alarm(b: int, hunter: int) -> void:
+	if _alarm_radius <= 0.0:
+		return
+	var soc := genes[b * G + AnimalGenome.SOCIABILITY]
+	if soc <= 0.0:
+		return
+	for k in query(Vector2(pos_x[b], pos_y[b]), _alarm_radius):
+		if k == b or species[k] != species[b]:
+			continue
+		if action[k] == Action.FLEE or action[k] == Action.HUNT:
+			continue
+		if _rng.randf() < soc * genes[k * G + AnimalGenome.SOCIABILITY]:
+			_start_flee(k, hunter)
 
 
 func _try_reproduce(a: int, daylight: float) -> void:
@@ -705,6 +1010,10 @@ func _act(a: int, dt_s: float) -> void:
 			pass
 		Action.SEEK_MATE:
 			_seek_mate(a, dt_s)
+		Action.HUNT:
+			_hunt(a, dt_s)
+		Action.FLEE:
+			_flee(a, dt_s)
 
 
 func _wander(a: int, dt_s: float) -> void:
@@ -728,7 +1037,7 @@ func _move_towards(a: int, target: Vector2, dt_s: float, arrive: float, keep_dir
 	if dist <= arrive:
 		return Move.ARRIVED
 	var t := _world.index_at(p)
-	var speed := genes[base + AnimalGenome.SPEED] * _terrain_factor(base, t) * (0.5 + 0.5 * health[a])
+	var speed := genes[base + AnimalGenome.SPEED] * _terrain_factor(base, t) * _condition_speed(a)
 	var step := minf(speed * dt_s, dist)
 	var dir := to / dist
 	var np := p + dir * step
@@ -769,7 +1078,7 @@ func _eat(a: int, dt_s: float) -> void:
 				var tox := _plants.gene(p, PlantGenome.TOXICITY)
 				wanted = _bite(a, _plant_bite) * dt_s
 				# Only the reachable part of the plant can be eaten.
-				var reachable := _plants.growth[p] * _plants.gene(p, PlantGenome.ADULT_SIZE) * _reach_fraction(a, p)
+				var reachable := _reachable_biomass(a, p)
 				eaten = _plants.graze(p, minf(wanted, reachable))
 				gained = eaten * _plant_energy * _plant_efficiency(base)
 				sickness[a] += eaten * tox * (1.0 - genes[base + AnimalGenome.TOXIN_RESISTANCE]) * _toxin_sickness
@@ -823,6 +1132,115 @@ func _seek_mate(a: int, dt_s: float) -> void:
 	var bp := Vector2(pos_x[b], pos_y[b])
 	if _move_towards(a, bp, dt_s, 0.8) == Move.ARRIVED:
 		_reproduce(a, b)
+
+
+func _hunt(a: int, dt_s: float) -> void:
+	var b := target_id[a]
+	if b < 0 or alive[b] == 0 or uid[b] != target_uid[a]:
+		# The prey is gone. If it was killed, its corpse is where it was last
+		# seen: go and eat (every hunter does, so the meat is shared).
+		if not _go_to_corpse(a):
+			_start_wander(a)
+		return
+	hunt_time[a] += dt_s
+	var p := Vector2(pos_x[a], pos_y[a])
+	var bp := Vector2(pos_x[b], pos_y[b])
+	target_x[a] = bp.x
+	target_y[a] = bp.y
+	var dist := p.distance_to(bp)
+	# Give up after a long chase, when the prey gets away or when badly hurt.
+	var retreat := _retreat_health * (1.0 - 0.5 * genes[a * G + AnimalGenome.AGGRESSIVENESS])
+	if hunt_time[a] > _give_up_s or dist > _sight(a, _daylight) * _give_up_dist or health[a] < retreat:
+		_start_wander(a)
+		return
+	# The prey runs away once it sees the hunter. Asleep, it only may hear it
+	# when it is very close.
+	var noticed := false
+	if action[b] == Action.SLEEP:
+		noticed = dist <= _sleep_alert_dist and _rng.randf() < _sleep_alert_rate * dt_s
+	elif action[b] != Action.FLEE:
+		noticed = dist <= _sight(b, _daylight)
+	if noticed:
+		_start_flee(b, a)
+		_raise_alarm(b, a)
+	var contact := _contact_distance(a, b)
+	if dist > contact:
+		_move_towards(a, bp, dt_s, contact * 0.8)  # If blocked, it gives up (wanders).
+	else:
+		_strike(a, b, dt_s, "predation")
+
+
+func _go_to_corpse(a: int) -> bool:
+	var t := _world.index_at(Vector2(target_x[a], target_y[a]))
+	if _corpses.tile_corpse[t] < 0:
+		return false
+	action[a] = Action.SEEK_FOOD
+	target_food[a] = Food.MEAT
+	target_x[a] = t % _world.width + 0.5
+	target_y[a] = t / _world.width + 0.5
+	return true
+
+
+func _flee(a: int, dt_s: float) -> void:
+	var h := threat[a]
+	if not _still_threatened(a, h, threat_uid[a]):
+		_start_wander(a)  # The hunter gave up, died or is far behind.
+		return
+	var p := Vector2(pos_x[a], pos_y[a])
+	var away := p - Vector2(pos_x[h], pos_y[h])
+	if away.length_squared() < 0.0001:
+		away = Vector2(dir_x[a], dir_y[a])
+	away = away.normalized()
+	# Run straight away; if the terrain is in the way, try both sides.
+	for dir: Vector2 in [away, Vector2(-away.y, away.x), Vector2(away.y, -away.x)]:
+		if _move_towards(a, p + dir * 2.0, dt_s, 0.0) != Move.BLOCKED:
+			return
+		action[a] = Action.FLEE  # _move_towards switched it to wandering.
+	# Cornered: it stays and fights back (see _defend).
+
+
+## Strikes back at the attacker it is fighting (one at a time), while in contact.
+func _defend(a: int, dt_s: float) -> void:
+	var t := threat[a]
+	if alive[t] == 0 or uid[t] != threat_uid[a]:
+		threat[a] = -1
+		return
+	# A hunter already strikes its prey from _hunt.
+	if action[a] == Action.HUNT and target_id[a] == t:
+		return
+	if action[a] != Action.SLEEP and _in_contact(a, t):
+		_strike(a, t, dt_s, "combat")
+	elif not _is_hunting(t, threat_uid[a], a):
+		threat[a] = -1
+
+
+## Animal [param a] hits [param b] for [param dt_s] seconds of fighting.
+func _strike(a: int, b: int, dt_s: float, cause: String) -> void:
+	var damage := _dps(a) * dt_s * (1.0 - _def_reduction * genes[b * G + AnimalGenome.DEFENSE])
+	if action[b] == Action.SLEEP:
+		# Caught asleep: a free heavy blow, and it wakes up running.
+		damage *= _sleep_dmg_mult
+		_start_flee(b, a)
+		_raise_alarm(b, a)
+	# The defender fights back against one attacker: the first one that
+	# reached it, until that one is no longer in contact.
+	var t := threat[b]
+	if t < 0 or alive[t] == 0 or uid[t] != threat_uid[b] or not _in_contact(b, t):
+		threat[b] = a
+		threat_uid[b] = uid[a]
+	_wound(b, damage)
+	if health[b] <= 0.0:
+		if cause == "predation":
+			kills += 1
+		kill(b, cause)
+
+
+## Applies [param damage] hit points of combat damage: it lowers health and
+## leaves a wound of the same size. Wounded animals take more damage.
+func _wound(b: int, damage: float) -> void:
+	var frac := damage / maxf(max_hp(b), 0.001) * (1.0 + _wound_vuln * wounds[b])
+	health[b] -= frac
+	wounds[b] = minf(wounds[b] + frac, 1.0)
 
 
 # ==== Spatial grid ======================================================================
@@ -935,13 +1353,14 @@ func gene(a: int, g: int) -> float:
 func describe(a: int) -> String:
 	var base := a * G
 	var cap := _capacity_of(a)
-	return "%s #%d  (gen %d, %s)\n%s\nAge: %.1f / %.0f days%s\nEnergy: %d %%  Water: %d %%  Health: %d %%\nFatigue: %d %%  Sickness: %d %%\nDiet: %d  Reproduction: %d  Size: %.2f\nSpeed: %.1f  Sight: %.1f  Night vision: %.2f\nTemp: %.0f ±%.0f °C  Toxin res.: %.2f  Carrion tol.: %.2f\nLitter: %d  Children: %d  Mutation: %.2f" % [
+	return "%s #%d  (gen %d, %s)\n%s\nAge: %.1f / %.0f days%s\nEnergy: %d %%  Water: %d %%  Health: %d %% (wounds %d %%)\nFatigue: %d %%  Sickness: %d %%\nDiet: %d  Reproduction: %d  Size: %.2f\nAttack: %.2f  Defense: %.2f  Aggressiveness: %.2f  Sociability: %.2f\nSpeed: %.1f  Sight: %.1f  Night vision: %.2f\nTemp: %.0f ±%.0f °C  Toxin res.: %.2f  Carrion tol.: %.2f\nLitter: %d  Children: %d  Mutation: %.2f" % [
 		species_names[species[a]], uid[a], generation[a], "nocturnal" if is_nocturnal(a) else "diurnal",
 		ACTION_NAMES[action[a]],
 		age_days[a], genes[base + AnimalGenome.LIFESPAN_DAYS], "" if is_mature(a) else " (young)",
-		int(100.0 * energy[a] / maxf(cap, 0.001)), int(hydration[a] * 100.0), int(health[a] * 100.0),
+		int(100.0 * energy[a] / maxf(cap, 0.001)), int(hydration[a] * 100.0), int(health[a] * 100.0), int(wounds[a] * 100.0),
 		int(minf(fatigue[a], 1.0) * 100.0), int(minf(sickness[a], 1.0) * 100.0),
 		int(genes[base + AnimalGenome.DIET]), int(genes[base + AnimalGenome.REPRODUCTION]), genes[base + AnimalGenome.SIZE],
+		genes[base + AnimalGenome.ATTACK], genes[base + AnimalGenome.DEFENSE], genes[base + AnimalGenome.AGGRESSIVENESS], genes[base + AnimalGenome.SOCIABILITY],
 		genes[base + AnimalGenome.SPEED], genes[base + AnimalGenome.SIGHT], genes[base + AnimalGenome.NIGHT_VISION],
 		genes[base + AnimalGenome.TEMP_OPTIMUM], genes[base + AnimalGenome.TEMP_TOLERANCE],
 		genes[base + AnimalGenome.TOXIN_RESISTANCE], genes[base + AnimalGenome.CARRION_TOLERANCE],

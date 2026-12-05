@@ -39,6 +39,7 @@ func _process(_delta: float) -> void:
 	var dx := _animals.dir_x
 	var act := _animals.action
 	var genes := _animals.genes
+	var wounds := _animals.wounds
 	var g_count := Animals.G
 	var n := 0
 	for a in _animals.high_water:
@@ -53,6 +54,9 @@ func _process(_delta: float) -> void:
 		_mm.set_instance_transform_2d(n, Transform2D(Vector2(sc * flip, 0.0), Vector2(0.0, sy), pos))
 		var hue := genes[base + AnimalGenome.COLOR_HUE]
 		var col := Color.from_hsv(hue, 0.65, 0.95)
+		var wound := wounds[a]
+		if wound > 0.0:
+			col = col.lerp(Color(0.85, 0.1, 0.1), minf(wound * 1.5, 0.8))
 		if sleeping:
 			col = col.darkened(0.45)
 		_mm.set_instance_color(n, col)

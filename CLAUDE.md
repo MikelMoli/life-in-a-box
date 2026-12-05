@@ -26,9 +26,13 @@ post-v1 ideas in `docs/ROADMAP.md`, config reference in `docs/CONFIG.md`.
 - Scene tree is built in code from `scripts/main.gd` (`scenes/main.tscn` is just the root).
 
 ## Status
-- Milestones 1 (world), 2 (evolving plants) and 3 (animals) are implemented but were written without being able
-  to run Godot: the first run may surface errors. Fix them before building new features.
+- Milestones 1 (world), 2 (evolving plants), 3 (animals) and 4 (hunting, combat, packs) are implemented but were
+  written without being able to run Godot (downloading/running it and installing a GDScript parser were not
+  allowed in the cloud environment): the first run may surface errors. Fix them before building new features.
+- Open balance decision (milestone 4): herbivores overshoot grass and the Hopper excludes Grazers/Foragers; see
+  "Predation balance" in `docs/DESIGN.md` and the "Balance" options in `docs/ROADMAP.md`. Ask the owner first.
 - `tools/preview_world.py` is a NumPy replica of the world generator for tuning without Godot.
   Keep it in sync with `scripts/world/world_generator.gd` when changing the generator.
 - Balance was checked with throwaway Python replicas of the plant and animal rules (not in the repo);
-  see the "Feeding" notes in `docs/DESIGN.md` for the decisions that came out of it.
+  see the "Feeding" and "Predation balance" notes in `docs/DESIGN.md` for the decisions that came out of it.
+  A useful lesson: test species pairs in isolation (e.g. Hopper + Stalker) before the full set.

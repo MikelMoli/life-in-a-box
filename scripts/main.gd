@@ -229,8 +229,8 @@ func _update_stats(delta: float) -> void:
 	var a_parts := PackedStringArray()
 	for k in a_counts.size():
 		a_parts.append("%s %d" % [animals.species_names[k], a_counts[k]])
-	_hud.set_stats("Animals: %d  (%s)   Corpses: %d\nPlants: %d  (%s)   Seeds flying: %d\nMean plant toxicity: %.2f   Mean seed weight: %.2f" % [
-		animals.count, ", ".join(a_parts), corpses.count,
+	_hud.set_stats("Animals: %d  (%s)   Corpses: %d   Hunts: %d  Kills: %d\nPlants: %d  (%s)   Seeds flying: %d\nMean plant toxicity: %.2f   Mean seed weight: %.2f" % [
+		animals.count, ", ".join(a_parts), corpses.count, animals.hunts_started, animals.kills,
 		plants.count, ", ".join(parts), plants.seed_count,
 		plants.mean_gene(PlantGenome.TOXICITY), plants.mean_gene(PlantGenome.SEED_WEIGHT),
 	])

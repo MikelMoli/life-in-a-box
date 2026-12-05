@@ -5,7 +5,7 @@ A real-time ecosystem and evolution simulator built with **Godot 4** and **GDScr
 A procedurally generated island with relief, rivers, lakes, wind and climate hosts plants and animals whose
 genes mutate generation after generation. Watch species adapt, split and go extinct in real time.
 
-> **Status:** milestones 1 (world), 2 (evolving plants) and 3 (animals). See the [design document](docs/DESIGN.md) for the full plan and
+> **Status:** milestones 1 (world), 2 (evolving plants), 3 (animals) and 4 (hunting and combat). See the [design document](docs/DESIGN.md) for the full plan and
 > the [roadmap](docs/ROADMAP.md) for what comes after v1.
 
 ![World preview](docs/images/preview_seed_777.png)
@@ -28,6 +28,8 @@ screenshots — those will replace them once the project has been run):
 ![Evolving plants](docs/images/mockups/m7_plants.png)
 
 ![Animals](docs/images/mockups/m8_animals.png)
+
+![Hunting](docs/images/mockups/m9_hunting.png)
 
 ## Running
 
@@ -84,9 +86,24 @@ Hover over a tile to see its biome, elevation, temperature, humidity, grass, dis
   drinkable water, sleep, find a genetically compatible mate or reproduce asexually; offspring inherit
   mixed/mutated genes and grow until maturity.
 - **Corpses**: fresh meat → rotten meat (makes non-tolerant eaters sick) → gone.
-- Four starting species: Hopper, Grazer, Forager and Stalker (the Stalker only scavenges until hunting
-  arrives in milestone 4).
+- Four starting species: Hopper, Grazer, Forager and Stalker.
 - Hover an animal to inspect it; population per species in the stats panel.
+
+## What's in milestone 4
+
+- **Health and wounds**: hit points from size and defence; combat damage from attack and size, reduced by
+  defence. Wounds heal slowly, cap health, slow the animal down and make it more vulnerable. Sickness slows too.
+- **Hunting decision** per animal: meat (prey size, shared with the pack) × chance of catching it vs. the expected
+  wound from a simulated fight, weighted by caution (aggressiveness, lowered by hunger). Kin are never prey.
+  Omnivores weigh hunting against plants and carrion (diet spectrum).
+- **Packs**: social kin nearby join hunts of big game; blows add up, but the prey strikes back at one attacker,
+  who takes the whole wound. The kill is shared at the corpse.
+- **Escape**: prey flees when it sees its hunter and warns its herd (sociability); cornered, it fights back.
+- **Sleep is dangerous**: sleeping animals barely notice hunters and take a heavy first blow.
+- Wounded animals are drawn reddish; "Hunts" and "Kills" counters in the stats panel; the inspector shows wounds,
+  attack, defence, aggressiveness and sociability.
+- Balance (checked with a NumPy replica): predators and Hoppers now coexist, but the Hopper still crowds out the
+  other herbivores by overgrazing; see "Predation balance" in the design document.
 
 ## Configuration
 

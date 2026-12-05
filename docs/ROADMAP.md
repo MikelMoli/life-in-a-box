@@ -13,6 +13,20 @@ The architecture should keep them easy to add.
 - Pollination and sexual reproduction for evolving plants.
 - Seeds carried by animals (fruit eaten, seeds dropped elsewhere).
 
+## Animals
+- Herd cohesion: social animals actively stay together (today they only warn each other).
+- Defending kin: herd or pack mates joining a fight to protect an attacked member.
+- Parental care: young fed or protected by their parents (newborn predators now have to hunt on their own).
+- Territoriality and fights between members of the same species (mates, territory).
+
+## Balance (open decision from milestone 4)
+Herbivores overshoot their food and the Hopper excludes the other herbivores before predators can respond.
+Candidate fixes, to be decided:
+- Herbivores stop breeding when food is scarce (energy threshold tied to local food, or a longer cooldown).
+- Slower Hopper breeding (litter 3 or maturity 4–5 days) and/or more starting Stalkers.
+- Faster grass regrowth or a grass "root reserve" so overgrazed tiles do not stay bare.
+- An advantage for big grazers at low grass (lower "worth going for" threshold, longer reach of travel).
+
 ## Interaction
 - Visual species editor.
 - Full "god mode": drop creatures, trigger events (plagues, fires, droughts, abundance), change parameters live.

@@ -120,6 +120,35 @@ Evolving plants. Main keys:
 | `genes.<gene>.min/max` | Range of every gene. |
 | `species.<key>` | Starting species: `name`, `description`, `count` and starting `genes`. |
 
+#### `animals.combat`
+| Key | Meaning |
+|-----|---------|
+| `hp_per_size`, `hp_defense_bonus` | Hit points = `hp_per_size` × size × (1 + `hp_defense_bonus` × defence). |
+| `damage_per_second`, `attack_floor` | Damage per second = `damage_per_second` × (`attack_floor` + attack) × size^0.75 × (0.5 + 0.5 × health). The floor lets animals with no attack still bite a little. |
+| `defense_reduction` | Fraction of the damage removed at defence 1. |
+| `contact_distance` | Fighting distance in tiles (plus a quarter of both sizes). |
+| `sleeping_damage_multiplier` | Damage of the first blow on a sleeping animal (which then wakes up and flees). |
+| `sleep_alert_distance`, `sleep_alert_per_second` | A sleeping animal may hear a hunter within this distance, with this chance per second. |
+| `wound_heal_per_day` | How fast wounds heal (only while the animal is fed). Health cannot recover past 1 − wounds. |
+| `wound_speed_penalty` | Speed lost at 100 % wounds. |
+| `wound_vulnerability` | Extra damage taken at 100 % wounds. |
+| `sickness_speed_penalty` | Speed lost at 100 % sickness (poisonous plants, rotten meat). |
+
+#### `animals.hunting`
+| Key | Meaning |
+|-----|---------|
+| `min_meat_efficiency` | Animals whose meat efficiency (diet^k) is below this never hunt. |
+| `pack_radius`, `max_pack_helpers` | Distance at which kin count as pack mates, and the cap on their (sociability-weighted) count. |
+| `pack_join_hunger` | Minimum hunger for a pack mate to join a hunt (it joins with probability = its sociability). |
+| `pack_join_min_prey_size` | The pack only joins (and only counts in the hunting score) for prey at least this size relative to the hunter; smaller prey is hunted alone. |
+| `risk_weight`, `death_weight` | Weight of the expected wound in the hunting score (in energy, × capacity), and the extra penalty when the prey could kill it. |
+| `hunger_risk_discount` | How much hunger reduces caution (at full hunger, caution × (1 − this)). |
+| `catch_speed_ratio_min` | Speed ratio (hunter / prey) at which an awake prey is considered almost impossible to catch; at 1 it is a sure catch. |
+| `min_hunt_value` | Minimum hunting score to start a hunt. |
+| `give_up_seconds`, `give_up_distance_factor` | A hunt ends after this long, or when the prey is farther than sight × this factor. |
+| `retreat_health` | Hunters abandon the fight below this health (lower for aggressive animals). |
+| `herd_alarm_radius` | A prey that spots a hunter warns kin within this radius; each runs too with probability sociability(prey) × sociability(kin). 0 disables. |
+
 ### `corpses`
 `max_corpses`, `meat_per_size` (meat left per unit of body size), `fresh_days` and `rot_days`.
 
