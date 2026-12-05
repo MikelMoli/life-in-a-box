@@ -88,6 +88,8 @@ Evolving plants. Main keys:
 | `toxicity_energy_cost`, `toxicity_growth_penalty` | Cost of being poisonous. |
 | `tolerance_cost` | Productivity loss of wide temperature/humidity tolerances (generalists). |
 | `crowding_strength` | How much taller neighbours shade a plant. |
+| `leaf_regrowth_per_day`, `leaf_compensatory_regrowth` | Animals eat leaves, not the plant. Leaves regrow at this rate × (1 + compensatory × (1 − leaves)), like grass. |
+| `bare_photosynthesis` | Photosynthesis of a plant with no leaves left, relative to one in full leaf. |
 | `seed_energy_cost`, `reproduction_energy_threshold`, `reproduction_cooldown_days` | Reproduction. |
 | `starvation_days` | Days with no energy before dying. |
 | `germination_base`, `germination_heavy_bonus` | Germination chance and the advantage of heavy seeds. |

@@ -25,6 +25,8 @@ Candidate fixes, to be decided:
 - Slower Hopper breeding (litter 3 or maturity 4–5 days) and/or more starting Stalkers.
 - (Tried: compensatory grass regrowth. It raises herbivore numbers, not coexistence.)
 - An advantage for big grazers at low grass (lower "worth going for" threshold, longer reach of travel).
+- (Done: leaves that regrow, eaten from the bottom up. Grazers now coexist with Hoppers.)
+- Still open: carnivores and omnivores (Stalkers, Foragers) starve out; the early peak touches the population cap.
 
 ## Interaction
 - Visual species editor.

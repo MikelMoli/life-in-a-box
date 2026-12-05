@@ -77,6 +77,7 @@ func _refresh_plants() -> void:
 	var kind := _plants.kind
 	var tile := _plants.tile
 	var growth := _plants.growth
+	var leaves := _plants.leaves
 	var genes := _plants.genes
 	for p in _plants.capacity:
 		if alive[p] == 0:
@@ -90,7 +91,9 @@ func _refresh_plants() -> void:
 		var sc := 0.35 + growth[p] * genes[base + PlantGenome.ADULT_SIZE] * 0.9
 		var pos := Vector2(t % w + 0.5, t / w + 1.0) * _tile_size
 		mm.set_instance_transform_2d(i, Transform2D(0.0, Vector2(sc, sc), 0.0, pos))
-		mm.set_instance_color(i, _plant_color(genes, base))
+		# Browsed plants (few leaves left) fade towards a bare brown.
+		var col := _plant_color(genes, base).lerp(Color(0.55, 0.45, 0.32), (1.0 - leaves[p]) * 0.7)
+		mm.set_instance_color(i, col)
 	for k in _kind_mm.size():
 		_kind_mm[k].visible_instance_count = counts[k]
 

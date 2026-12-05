@@ -469,18 +469,12 @@ func _meat_efficiency(base: int) -> float:
 	return pow(d, _diet_exp)
 
 
-## Biomass of plant [param p] that animal [param a] can eat. An animal
-## reaches up to size / plant_reach_factor. A plant within that height can be
-## eaten whole; a taller one only down to the part out of reach (adult size −
-## reach), so small animals strip the lower foliage of tall trees but cannot
-## kill them: big herbivores keep the trees as a niche of their own.
+## Leaves of plant [param p] that animal [param a] can eat. An animal reaches
+## up to size / plant_reach_factor; leaves are stripped from the bottom up, so
+## small animals soon leave tall trees bare up to their height while big
+## herbivores still reach the canopy: a niche of their own.
 func _reachable_biomass(a: int, p: int) -> float:
-	var adult := _plants.gene(p, PlantGenome.ADULT_SIZE)
-	var biomass := _plants.growth[p] * adult
-	var reach := size_of(a) / maxf(_reach, 0.01)
-	if biomass <= reach:
-		return biomass
-	return maxf(biomass - maxf(adult - reach, 0.0), 0.0)
+	return _plants.reachable_leaves(p, size_of(a) / maxf(_reach, 0.01))
 
 
 ## Food an animal can take per second: bigger mouths eat faster.

@@ -12,7 +12,11 @@ extends RefCounted
 ##   - It grows towards its adult size; adults release seeds when they have
 ##     spare energy. Seeds per release depend on the energy budget and on
 ##     seed weight (heavier seeds cost more each).
-##   - It dies of old age, starvation or after being eaten to nothing.
+##   - Animals eat its leaves, never the plant itself. Leaves work like grass,
+##     but along the plant's height: they are stripped from the bottom up, so
+##     an animal only reaches the leaves below its own height, and they regrow
+##     (faster when the plant is bare). A bare plant photosynthesises less.
+##   - It dies of old age or starvation.
 ##
 ## Seeds fly with the wind: light seeds fall slowly and drift far, heavy seeds
 ## drop close. When a seed lands on a free land tile it may germinate; the
@@ -42,6 +46,9 @@ var tile := PackedInt32Array()          ## Tile index where the plant grows.
 var kind := PackedInt32Array()          ## Starting kind it descends from (lineage).
 var energy := PackedFloat32Array()
 var growth := PackedFloat32Array()      ## 0..1 of adult size.
+## 0..1: leaves left. Eaten from the bottom up: the lowest (1 - leaves) of the
+## plant's height is bare.
+var leaves := PackedFloat32Array()
 var age_days := PackedFloat32Array()
 var starving_days := PackedFloat32Array()
 var cooldown_days := PackedFloat32Array()
@@ -93,6 +100,9 @@ var _release_height: float
 var _fall_speed: float
 var _wind_carry: float
 var _max_flight: float
+var _leaf_regrowth: float
+var _leaf_compensation: float
+var _bare_photo: float
 
 
 func _init(world: WorldData, wind: Wind, biomes: Biomes) -> void:
@@ -123,12 +133,16 @@ func _init(world: WorldData, wind: Wind, biomes: Biomes) -> void:
 	_fall_speed = Config.get_float("plants.seed_fall_speed", 0.5)
 	_wind_carry = Config.get_float("plants.seed_wind_carry", 2.5)
 	_max_flight = Config.get_float("plants.seed_max_flight_seconds", 30.0)
+	_leaf_regrowth = Config.get_float("plants.leaf_regrowth_per_day", 0.07)
+	_leaf_compensation = maxf(Config.get_float("plants.leaf_compensatory_regrowth", 4.0), 0.0)
+	_bare_photo = clampf(Config.get_float("plants.bare_photosynthesis", 0.3), 0.0, 1.0)
 
 	alive.resize(capacity)
 	tile.resize(capacity)
 	kind.resize(capacity)
 	energy.resize(capacity)
 	growth.resize(capacity)
+	leaves.resize(capacity)
 	age_days.resize(capacity)
 	starving_days.resize(capacity)
 	cooldown_days.resize(capacity)
@@ -194,6 +208,7 @@ func spawn(t: int, kind_id: int, src: PackedFloat32Array, offset: int, gen: int)
 	kind[p] = kind_id
 	energy[p] = _start_energy
 	growth[p] = 0.05
+	leaves[p] = 1.0
 	age_days[p] = 0.0
 	starving_days[p] = 0.0
 	cooldown_days[p] = _repro_cooldown
@@ -219,21 +234,30 @@ func kill(p: int) -> void:
 	plant_died.emit(p)
 
 
-## An animal eats from plant [param p]: up to [param amount] of biomass is
-## removed (shrinking the plant; it dies if nothing is left). Returns the
-## biomass eaten. The caller reads the toxicity with [method gene].
+## An animal eats up to [param amount] of plant [param p]'s leaves (in
+## biomass units: a plant in full leaf holds growth × adult size). The plant
+## never dies from it: its leaves regrow. Returns the biomass eaten. The caller
+## works out how much is within reach ([method reachable_leaves]) and reads
+## the toxicity with [method gene].
 func graze(p: int, amount: float) -> float:
 	if alive[p] == 0:
 		return 0.0
-	var base := p * G
-	var biomass := growth[p] * genes[base + PlantGenome.ADULT_SIZE]
-	var eaten := minf(amount, biomass)
-	var adult := maxf(genes[base + PlantGenome.ADULT_SIZE], 0.01)
-	growth[p] = maxf(growth[p] - eaten / adult, 0.0)
+	var biomass := maxf(growth[p] * genes[p * G + PlantGenome.ADULT_SIZE], 0.01)
+	var eaten := minf(amount, leaves[p] * biomass)
+	leaves[p] = maxf(leaves[p] - eaten / biomass, 0.0)
 	energy[p] -= eaten * 0.5
-	if growth[p] <= 0.02:
-		kill(p)
 	return eaten
+
+
+## Leaf biomass of plant [param p] below [param reach_height] (an animal's
+## reach). Leaves are eaten from the bottom up, like grass at a height: the
+## animal can eat until the bare part reaches its height.
+func reachable_leaves(p: int, reach_height: float) -> float:
+	var height := growth[p] * genes[p * G + PlantGenome.ADULT_SIZE]
+	if height <= 0.0:
+		return 0.0
+	var r := clampf(reach_height / height, 0.0, 1.0)
+	return maxf(leaves[p] - (1.0 - r), 0.0) * height
 
 
 ## How well a genome fits tile [param t], 0..1.
@@ -276,7 +300,8 @@ func _update_plants(day_fraction: float) -> void:
 
 		# Energy balance. Taller neighbours shade the plant (local competition).
 		var light := _light(t, size)
-		var gain := _photo * suit * _efficiency(base) * (0.3 + size) * light
+		var leaf_factor := lerpf(_bare_photo, 1.0, leaves[p])
+		var gain := _photo * suit * _efficiency(base) * (0.3 + size) * light * leaf_factor
 		var cost := _maintenance * (0.3 + size) * (1.0 + tox * _tox_cost)
 		energy[p] = minf(energy[p] + (gain - cost) * dt, _max_energy)
 
@@ -284,6 +309,10 @@ func _update_plants(day_fraction: float) -> void:
 		if energy[p] > 0.0 and growth[p] < 1.0:
 			var rate := genes[base + PlantGenome.GROWTH_RATE] * (1.0 - tox * _tox_growth)
 			growth[p] = minf(growth[p] + rate * dt * suit, 1.0)
+
+		# Leaves regrow, faster when the plant has been stripped bare.
+		if leaves[p] < 1.0:
+			leaves[p] = minf(leaves[p] + _leaf_regrowth * (1.0 + _leaf_compensation * (1.0 - leaves[p])) * dt, 1.0)
 
 		age_days[p] += dt
 		cooldown_days[p] -= dt
@@ -438,9 +467,9 @@ func mean_gene(g: int, kind_id: int = -1) -> float:
 ## Multi-line description of a plant, for the tile info panel.
 func describe(p: int) -> String:
 	var base := p * G
-	return "%s  (gen %d)\nAge: %.1f / %.0f days  Growth: %d %%\nEnergy: %.2f\nToxicity: %.2f  Seed weight: %.2f\nTemp: %.1f ±%.1f °C\nHumidity: %.2f ±%.2f\nSeeds/release: %d  Mutation: %.2f" % [
+	return "%s  (gen %d)\nAge: %.1f / %.0f days  Growth: %d %%  Leaves: %d %%\nEnergy: %.2f\nToxicity: %.2f  Seed weight: %.2f\nTemp: %.1f ±%.1f °C\nHumidity: %.2f ±%.2f\nSeeds/release: %d  Mutation: %.2f" % [
 		kind_names[kind[p]], generation[p],
-		age_days[p], genes[base + PlantGenome.LIFESPAN_DAYS], int(growth[p] * 100.0),
+		age_days[p], genes[base + PlantGenome.LIFESPAN_DAYS], int(growth[p] * 100.0), int(leaves[p] * 100.0),
 		energy[p],
 		genes[base + PlantGenome.TOXICITY], genes[base + PlantGenome.SEED_WEIGHT],
 		genes[base + PlantGenome.TEMP_OPTIMUM], genes[base + PlantGenome.TEMP_TOLERANCE],

@@ -45,6 +45,10 @@
   - Possibly: growth speed, adult size, number of seeds.
 - **Trade-offs**: no trait is free (toxicity costs energy and slows growth; generalists perform worse than
   specialists; big plants cost more maintenance but shade their neighbours; heavy seeds cost more each).
+- **Leaves (decided after milestone 4)**: animals eat a plant's leaves, never the plant. Leaves work like grass
+  but along the plant's height: they are stripped from the bottom up, so an animal only reaches the leaves below
+  its own height (size / `plant_reach_factor`), and they regrow, faster when the plant is bare. A stripped plant
+  photosynthesises less (grows and seeds less) but does not die from being eaten.
 - **Local competition**: neighbouring plants shade each other (taller ones win), which regulates density
   locally instead of relying on the global cap.
 - **Starting kinds** (config): fruit tree, berry bush, conifer. Each lineage keeps its kind's shape; genes evolve.
@@ -79,9 +83,9 @@
 - **Bite size scales with body size** (size^0.75): big animals eat faster, so being big is viable.
 - **Reach**: an animal can only eat the part of a plant within its reach (its size vs the plant's size),
   so big herbivores browse trees that small ones cannot reach — a niche of their own.
-  *Fixed in milestone 4*: an animal reaches up to size / `plant_reach_factor`; a plant within that height can be
-  eaten whole, a taller one only down to the part out of reach (adult size − reach). Before, small animals could
-  eat a fraction of whatever was left, so repeated nibbling killed whole trees.
+  Since milestone 4 animals eat leaves from the bottom up (see "Leaves" in section 2): small animals strip tall
+  trees bare up to their height and big ones still reach the canopy. Before, eating shrank and killed plants, so
+  Hoppers and Grazers wiped out the trees.
 - Animals stop eating when the food on the tile runs low and go look for more (instead of nibbling regrowth).
 - Wandering is slow; most movement happens when going somewhere (food, water, mate), since movement costs
   energy proportional to size.
@@ -117,6 +121,10 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
     full one slower. In the replica it does not change who wins: extra grass only feeds more herbivores (mean grass
     stays ~0.13). Stronger regrowth kept Grazers alive but pushed the total population onto the 5,000 cap, so the
     chosen values keep Hoppers below ~3,600 and the cap out of play. Grazers and Foragers still die out by day ~20.
+  - *Leaves* (see section 2): this fixed the Grazers. In the replica Hoppers (~3,000) and Grazers (~1,000) now
+    coexist for 60 days and plants stay around 5,000 (they used to fall to ~180).
+- **Still open**: Stalkers and Foragers die out (mostly starvation; Stalkers crash in the first two weeks), and the
+  early population peak touches the 5,000 cap.
 
 ### Combat and hunting
 
