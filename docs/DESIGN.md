@@ -1,0 +1,190 @@
+# Life in a Box — Design document
+
+> Living document. It records the decisions taken during the design phase.
+> Items that are out of scope for v1 are listed in [ROADMAP.md](ROADMAP.md).
+
+## General principles
+
+- **Everything is configurable**: number of creatures, map size, rates and thresholds live in
+  `config/default_config.json` (overridable from `user://config.json`), never hard-coded.
+- **Tunable performance**: aim high and leave room to scale down.
+- **Extensible design**: what is left out of v1 must be addable without rewriting the core.
+
+## 1. Environment
+
+- **View**: top-down 2D, pixel art in the style of classic RPGs, tile-based terrain.
+- **Boundaries**: the world has borders (an island surrounded by sea).
+- **Generation**: procedural, reproducible from a seed. Generator parameters are configurable.
+- **Physical values per tile** (computed at generation time, fixed in v1):
+  - **Altitude**: fractal noise relief.
+  - **Temperature**: depends on latitude (colder towards the north of the map) and drops with altitude
+    (lapse rate), so peaks are snowy.
+  - **Humidity**: radiated by nearby water (rivers, lakes, sea) plus precipitation carried by the wind,
+    with **rain shadow** behind mountains.
+  - **Biome**: derived from altitude + temperature + humidity.
+- **Biomes**: deep water, shallow water/coast, river, beach, grassland, forest, jungle, desert, swamp,
+  mountain/rock, tundra, snow. Each one affects vegetation, movement cost and access to water.
+  Properties are data-driven in the config.
+- **Wind**:
+  - **Base layer (fixed)**: a wind field shaped by the relief (it flows around mountains and is channelled
+    through valleys). It is used for humidity and rain shadow.
+  - **Variable layer**: smooth changes of direction and strength over time (gusts, turns) on top of the base.
+    Amplitude is configurable.
+- **Cycles**: day and night.
+- **The environment is fixed in v1**, but prepared to become dynamic later.
+
+## 2. Plants
+
+- **Simple plants (resource)**: grass, algae, moss. They grow back depending on biome, temperature and
+  humidity. No genes.
+- **Evolving plants** (trees, bushes...), with genes that mutate:
+  - Toxicity.
+  - Seed weight (light: travels far with the wind but germinates worse; heavy: falls close but germinates better).
+  - Temperature tolerance.
+  - Humidity tolerance.
+  - Possibly: growth speed, adult size, number of seeds.
+- **Trade-offs**: no trait is free (toxicity costs energy and slows growth; generalists perform worse than
+  specialists).
+
+## 3. Animals
+
+### Starting species
+
+- Defined in the config, each with its own gene values. From then on everything evolves freely.
+
+### Genes / traits
+
+- **Diet (0–100)**: 0 herbivore, 50 omnivore, 100 carnivore. It affects digestion (efficiency with each food;
+  generalists are less efficient) and behaviour (what it looks for when hungry).
+- **Reproduction (0–100)**: 0 always asexual, 100 always sexual; values in between are a probability.
+- **Body**: size, speed, defence (shell/spikes), colour (camouflage), attack/ferocity.
+- **Senses**: sight range, night vision.
+- **Metabolism and environment**: temperature tolerance, habitat (land ↔ amphibious ↔ aquatic), toxin
+  resistance, carrion tolerance.
+- **Life**: lifespan, number of offspring (many weak ↔ few strong), time to maturity.
+- **Behaviour**: aggressiveness/caution, sociability (herding/pack tendency).
+- **Mutation rate** (see section 4).
+- Every trait has a cost to keep the balance.
+
+### Needs
+
+- Hunger (energy), thirst, rest (sleep; diurnal/nocturnal), reproductive drive.
+
+### Combat and hunting
+
+- **Attack** = ability to cause damage; **aggressiveness** = willingness to take risks.
+- **Health and wounds**: hit points depend on size and defence. Wounds heal slowly and are a handicap
+  (slower, more vulnerable).
+- **Hunting decision** (individual): reward (meat, by prey size) vs. risk (prey attack/defence vs. own),
+  hunger and number of pack mates nearby.
+- **Packs**: the attack is collective (blows add up), but the prey defends individually (it hits one specific
+  attacker, who takes the full wound). Meat is shared.
+
+### Decision making
+
+- **Hybrid**: programmed behaviours (eat, drink, flee, hunt, look for a mate, sleep...) + a small evolving
+  neural network that chooses which one to run.
+- Config option to disable the network and use rules with genetic weights only.
+- Decisions are staggered across frames; perception uses a spatial grid.
+
+### Death and carrion
+
+- The corpse stays on the map: **fresh meat** → **rotten meat** → disappears.
+- Rotten meat makes animals without enough **carrion tolerance** sick.
+- **Sickness/poisoning** (shared system with poisonous plants): gradual health loss, slowness, slow recovery.
+
+## 4. Evolution
+
+- **Evolving mutation rate**: an inheritable gene that also mutates, with min/max in the config.
+- **Asexual**: copy of the parent + mutations.
+- **Sexual**: each gene comes from one parent or is a blend of both, plus mutations. More varied offspring.
+- **Automatic species**: two individuals can breed if their genetic distance is below a configurable threshold.
+  The system groups compatible individuals and detects new species (evolutionary tree).
+
+## 5. Visualisation
+
+- **Sprites composed of parts** (body, legs, head, extras, eyes) generated from the genes:
+  size → sprite size; diet → head/mouth shape; speed → long legs, slender body; defence → shell/spikes;
+  attack → horns/claws/fangs; colour → body colour; night vision → big eyes; habitat → fins;
+  carrion tolerance → detail (bare neck); age → smaller young.
+  - Each visible trait is split into **levels** (4–8, configurable), with continuous adjustment in between
+    (scale, hue).
+  - Cache of existing combinations.
+  - Optional lineage colour to tell species apart.
+- **Evolving plants** look according to their genes: toxicity → warning colours; seed weight → fleshy fruit or
+  fluffy seeds; temperature → needle leaves ↔ broad leaves; humidity → succulent ↔ leafy; size → bush ↔ tree.
+- **Mixed art**: parts are generated by code by default and can be replaced with hand-drawn images by dropping
+  them into an override folder (terrain too).
+- **Camera**: free with zoom, level of detail by distance (far: colour dots and colour map; near: full pixel art),
+  follow a selected animal.
+- **Overlay layers**: temperature, humidity, altitude, wind (real-time arrows/particles), vegetation density,
+  species, diet, any gene, corpses/carrion.
+- **Day/night lighting** (bluish dark at night, warm tones at dawn and dusk).
+
+## 6. User interaction (v1)
+
+- **Time control**: pause, resume, step, speeds (x1, x2, x5, x10...) and a max-speed mode.
+- **Observation**: inspect animals and plants (genes, state, age, offspring, species), family tree of an
+  individual, statistics.
+  - **Delete** button in the selected individual's panel.
+- **Statistics (v1)**:
+  - Population per species right now.
+  - Population per species over time (history chart).
+  - Phylogenetic tree (branching, appearance and extinction of species).
+  - Food web (who eats whom, energy flows).
+  - Total resources (vegetation, carrion, evolving plants).
+- **Management**: save/load simulations, export data to CSV, screenshots and video recording.
+- Configuration through files.
+
+## 7. Stack
+
+- **Engine**: Godot 4, desktop application (Windows/Linux/macOS).
+- **Language**: GDScript.
+- **Performance-oriented architecture**:
+  - No node per creature: the simulation lives in its own data structures.
+  - Data in packed arrays (`PackedFloat32Array`, `PackedInt32Array`...), one column per attribute
+    (structure of arrays). Each system owns and writes its own arrays.
+  - Batched drawing with `MultiMeshInstance2D` for creatures; terrain with `TileMapLayer`.
+  - Spatial grid for perception; decisions staggered across frames.
+  - Simulation decoupled from rendering (fixed step), which enables the max-speed mode.
+  - Simulation core isolated behind a clear interface so the heaviest parts can be ported to C# or GDExtension
+    if GDScript falls short.
+
+## 8. Reference hardware and defaults
+
+### Reference PC
+
+- GPU: NVIDIA RTX 4060 Ti 16 GB
+- CPU: AMD Ryzen 9 9900X (12 cores / 24 threads, 4.4–5.6 GHz)
+- RAM: 64 GB
+
+2D rendering is no load for this GPU. The bottleneck will be the CPU (GDScript runs the main logic on one thread);
+the 9900X has very high per-core performance. Optimisation option: spread perception and decisions across cores
+with `WorkerThreadPool`.
+
+### Defaults (configurable)
+
+- Map: 256×256 tiles.
+- Starting animals: ~500 in 4 species:
+  - Small, fast herbivore, rabbit-like (diet 5).
+  - Large, tough herbivore, deer/elk-like (diet 10).
+  - Medium omnivore (diet 50).
+  - Social carnivore that hunts in packs, wolf-like (diet 90).
+- Starting evolving plants: ~2,000, of 2–3 kinds.
+- Full day: 2 minutes at x1.
+- Maximum animal population: 5,000 (safety cap; to be raised after performance tests).
+
+## 9. Milestones
+
+| # | Milestone | Status |
+|---|-----------|--------|
+| 1 | Project skeleton, config system, world generation (relief, rivers, lakes, wind, climate, biomes), terrain rendering with LOD, camera, day/night, data overlays, wind arrows, simple grass, time controls | ✅ Implemented (pending first run in Godot) |
+| 2 | Evolving plants: genome, growth, seeds carried by the wind, germination by tolerances | ⏳ |
+| 3 | Animals I: genome, needs (hunger, thirst, rest), movement, eating grass, asexual/sexual reproduction, mutation, death and corpses, batched rendering | ⏳ |
+| 4 | Animals II: diet spectrum, hunting and combat, packs, carrion, sickness and toxins | ⏳ |
+| 5 | Hybrid brain (rules + small neural network), automatic species detection | ⏳ |
+| 6 | Procedural creature and plant sprites from genes, art overrides, species/diet/gene overlays | ⏳ |
+| 7 | Inspection panel, selection/follow, delete, family tree | ⏳ |
+| 8 | Statistics: population now and over time, phylogenetic tree, food web, resources | ⏳ |
+| 9 | Save/load, CSV export, screenshots and video | ⏳ |
+| 10 | Performance pass (profiling, `WorkerThreadPool`, raising population caps) | ⏳ |

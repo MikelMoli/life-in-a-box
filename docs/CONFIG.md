@@ -1,0 +1,85 @@
+# Configuration
+
+All simulation parameters live in [`config/default_config.json`](../config/default_config.json).
+
+To change values without editing the project, create a `config.json` in Godot's user folder
+(`user://`) with only the keys you want to override; it is deep-merged on top of the defaults:
+
+| OS      | `user://` location |
+|---------|--------------------|
+| Windows | `%APPDATA%\Godot\app_userdata\Life in a Box\` |
+| Linux   | `~/.local/share/godot/app_userdata/Life in a Box/` |
+| macOS   | `~/Library/Application Support/Godot/app_userdata/Life in a Box/` |
+
+Example `user://config.json`:
+
+```json
+{
+	"world": { "width": 384, "height": 384, "seed": 42 },
+	"time": { "day_length_seconds": 60 }
+}
+```
+
+## Sections
+
+### `world`
+| Key | Meaning |
+|-----|---------|
+| `width`, `height` | Map size in tiles. |
+| `seed` | World seed (the "New world" button picks a random one). |
+| `tile_size` | Tile size in pixels (art is generated at this size). |
+| `terrain.noise_*` | Fractal noise for the relief (frequency, octaves, lacunarity, gain). |
+| `terrain.height_exponent` | > 1 flattens lowlands and sharpens peaks. |
+| `terrain.edge_falloff_width/strength` | How strongly the land sinks near the borders (island shape). |
+| `terrain.sea_level` | Altitude (0..1) below which tiles are water. Higher = more sea. |
+| `terrain.shallow_water_band` | Depth band under sea level drawn as shallow water. |
+| `terrain.beach_band` | Height band above sea level where coast tiles become beach. |
+| `terrain.mountain_level` | Altitude above which land is mountain (rock or snow). |
+| `terrain.max_elevation_m` | Real-world metres of the highest point (for temperature and display). |
+| `climate.latitude_north/south` | Latitude of the top and bottom rows. |
+| `climate.equator/pole_temperature_c` | Sea-level temperature at 0° and 90° latitude. |
+| `climate.lapse_rate_c_per_km` | Temperature drop per km of altitude. |
+| `climate.temperature_noise_c` | Random local variation of temperature. |
+| `climate.humidity_*` | How much precipitation and proximity to water contribute to humidity. |
+| `climate.precipitation_*` | Moisture carried from the sea by the wind, upslope rain and noise. |
+| `climate.rain_shadow_weight` | How dry the lee side of mountains gets. |
+| `rivers.flow_threshold` | Accumulated rain needed to form a river. Lower = more rivers. |
+| `rivers.lake_min_depth` | Minimum depression depth to become a lake. |
+| `biome_rules.*` | Temperature/humidity thresholds used to classify biomes. |
+
+### `biomes`
+One entry per biome: display `name`, `color` (far view, procedural art base), `move_cost`,
+`grass_growth` (0..1), `drinkable` and `land`.
+
+### `wind`
+| Key | Meaning |
+|-----|---------|
+| `prevailing_direction_deg` | Direction the wind blows **towards** (0 = east, 90 = south/down, 180 = west, 270 = north/up). |
+| `base_speed` | Average strength. |
+| `terrain_deflection` | How strongly wind flows around mountains. |
+| `uphill_slowdown` / `altitude_speedup` | Slower when climbing slopes, faster at height. |
+| `smoothing_passes` | Blur passes to make the field coherent. |
+| `variation_angle_deg` / `variation_strength` | Amplitude of the time-varying layer. |
+| `variation_spatial_scale` / `variation_time_scale` | Size and speed of the variations. |
+
+### `time`
+| Key | Meaning |
+|-----|---------|
+| `ticks_per_second` | Simulation steps per real second at x1. |
+| `day_length_seconds` | Length of a full day at x1. |
+| `speeds` | Speed buttons (keys 1, 2, 3...). |
+| `max_speed_frame_budget_ms` | Time per frame spent simulating in max-speed mode. |
+
+### `vegetation`
+Grass regrowth per day, initial amount, optimal temperature and tolerance, and the fraction of tiles
+updated per tick (spreads the cost over several ticks).
+
+### `rendering`
+Zoom limits, zoom level where the far (colour map) view kicks in, overlay opacity and wind arrow spacing.
+
+### `population`
+Caps and initial counts (used from milestone 3 on).
+
+### `art`
+`tile_variants`: procedural variants per biome. `override_dirs`: folders searched for hand-drawn art
+(see the README).

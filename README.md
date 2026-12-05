@@ -1,0 +1,86 @@
+# Life in a Box 📦🌱
+
+A real-time ecosystem and evolution simulator built with **Godot 4** and **GDScript**.
+
+A procedurally generated island with relief, rivers, lakes, wind and climate hosts plants and animals whose
+genes mutate generation after generation. Watch species adapt, split and go extinct in real time.
+
+> **Status:** milestone 1 (world). See the [design document](docs/DESIGN.md) for the full plan and
+> the [roadmap](docs/ROADMAP.md) for what comes after v1.
+
+![World preview](docs/images/preview_seed_777.png)
+
+*Preview of the biome map produced by `tools/preview_world.py` (a NumPy replica of the generator).*
+
+## Running
+
+1. Install [Godot 4.5+](https://godotengine.org/download) (the standard build; .NET is not needed).
+2. Open Godot, click **Import** and select this folder's `project.godot`.
+3. Press **F5** (Run Project).
+
+## Controls
+
+| Action | Input |
+|--------|-------|
+| Pan | `WASD` / arrow keys, or drag with middle/right mouse button |
+| Zoom | Mouse wheel (zooms towards the cursor) |
+| Pause / resume | `Space` |
+| Step one tick (pauses) | `.` |
+| Speed x1, x2, x5, x10 | `1` `2` `3` `4` |
+| Max speed | `M` |
+| Cycle data layer | `L` |
+| New random world | `N` |
+
+Hover over a tile to see its biome, elevation, temperature, humidity, grass, distance to water and wind.
+
+## What's in milestone 1
+
+- **World generation** from a seed: fractal relief with an island falloff, depression filling and drainage
+  (priority-flood), rivers from accumulated rainfall, lakes, distance to water.
+- **Climate**: temperature from latitude and altitude; precipitation carried by the wind from the sea with more
+  rain on windward slopes and rain shadow behind mountains; humidity from rain and nearby water.
+- **12 biomes** classified from altitude, temperature and humidity, all data-driven.
+- **Wind**: fixed base field shaped by the relief + smooth variations of direction and strength over time.
+- **Simple vegetation** (grass) that regrows depending on biome, temperature and humidity.
+- **Rendering**: procedural pixel-art tiles, level of detail (pixel art near, colour map far), day/night tint,
+  data overlays (temperature, humidity, altitude with contour lines, vegetation) and live wind arrows.
+- **Fixed-step simulation clock** with pause, step, speeds and a max-speed mode.
+
+## Configuration
+
+Everything is configurable from [`config/default_config.json`](config/default_config.json), and you can override
+any value from `user://config.json` without touching the project. See [docs/CONFIG.md](docs/CONFIG.md).
+
+## Custom art
+
+Terrain tiles are drawn procedurally, but you can replace any biome with your own pixel art: add a PNG named after
+the biome key (e.g. `forest.png`, `deep_water.png`) to `assets/override/tiles/` (or `user://override/tiles/`).
+The image is a horizontal strip of one or more tiles of `tile_size` pixels (16 by default); each tile is used as a
+variant. Biome keys are listed in the `biomes` section of the config.
+
+## Project layout
+
+```
+config/            Default configuration (JSON)
+docs/              Design document, roadmap, configuration reference
+scenes/main.tscn   Entry scene (everything else is built in code)
+scripts/
+  core/            Config autoload
+  world/           World data, generator, biomes, wind
+  sim/             Simulation clock and systems (vegetation, ...)
+  render/          Terrain, tile art, overlays, wind arrows, day/night
+  ui/              Camera and HUD
+  util/            Data structures (min-heap)
+tools/             Helper scripts (world preview in Python)
+assets/override/   Drop-in replacement art
+```
+
+## Tuning the world without Godot
+
+```bash
+pip install numpy pillow
+python tools/preview_world.py config/default_config.json 777 preview.png
+```
+
+It prints the percentage of each biome and saves a PNG of the biome map. Its noise differs from Godot's, so
+the exact map is not the same, but the distribution is representative.
