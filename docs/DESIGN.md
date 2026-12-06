@@ -138,6 +138,13 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   grass and dies out first, and the Stalker still fades afterwards (≈ 60 → 7 by day 45). So competition with the
   Forager is not the root cause. Next step agreed: run the game in Godot before more tuning, since all of this
   comes from an approximate replica.
+- **First real runs in Godot 4.5.1** (headless, `tools/headless_sim.tscn`, seed 12345, 30 days): no script
+  errors. Found and fixed a bug: eating leaves also drained the plant's stored energy, so browsed plants starved.
+  After the fix the real game still differs from the replica: plants decline slowly (2,000 → ~160 by day 30, as
+  bare plants photosynthesise too little to pay their upkeep), Grazers follow them (9 left), Hoppers reach the
+  5,000 cap by day ~22 with mean grass 0.08, Foragers ~85, Stalkers recover to ~80 once Hoppers are abundant.
+  Next tuning candidates: plants surviving browsing better (higher `bare_photosynthesis` or faster leaf
+  regrowth) and the Hopper reaching the cap.
 
 ### Combat and hunting
 

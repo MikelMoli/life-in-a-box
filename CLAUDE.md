@@ -26,9 +26,14 @@ post-v1 ideas in `docs/ROADMAP.md`, config reference in `docs/CONFIG.md`.
 - Scene tree is built in code from `scripts/main.gd` (`scenes/main.tscn` is just the root).
 
 ## Status
-- Milestones 1 (world), 2 (evolving plants), 3 (animals) and 4 (hunting, combat, packs) are implemented but were
-  written without being able to run Godot (downloading/running it and installing a GDScript parser were not
-  allowed in the cloud environment): the first run may surface errors. Fix them before building new features.
+- Milestones 1–4 are implemented and **run in Godot 4.5.1** without script errors (first checked after milestone 4).
+  In the cloud environment Godot can be downloaded from the GitHub release and run headless; the owner allowed it.
+  - `tools/headless_sim.tscn`: runs the simulation without rendering and prints populations per day
+    (`godot --headless --path . res://tools/headless_sim.tscn -- <days> [seed]`). A scene, not `--script`,
+    because autoloads (Config) are not visible to `--script` at compile time.
+  - `tools/capture.tscn`: real screenshots with `xvfb-run` + `--rendering-driver opengl3 --audio-driver Dummy`.
+  - `docs/.gdignore` keeps Godot from importing the doc images.
+  - Speed: ~75 s of computation per simulated day at ~5,000 animals (a day lasts 120 s at x1).
 - Open balance decision (milestone 4): herbivores overshoot grass and the Hopper excludes Grazers/Foragers; see
   "Predation balance" in `docs/DESIGN.md` and the "Balance" options in `docs/ROADMAP.md`. The owner chose "no mating
   when hungry" (already in place), compensatory grass regrowth (did not fix it) and leaves eaten from the bottom up
@@ -36,6 +41,8 @@ post-v1 ideas in `docs/ROADMAP.md`, config reference in `docs/CONFIG.md`.
   wounded caution) but Stalkers/Foragers still starve out. Ask before more changes.
 - `tools/preview_world.py` is a NumPy replica of the world generator for tuning without Godot.
   Keep it in sync with `scripts/world/world_generator.gd` when changing the generator.
-- Balance was checked with throwaway Python replicas of the plant and animal rules (not in the repo);
+- Prefer the headless Godot run over Python replicas for balance: the replica missed real effects (e.g. plants
+  starving from browsing).
+- Balance was earlier checked with throwaway Python replicas of the plant and animal rules (not in the repo);
   see the "Feeding" and "Predation balance" notes in `docs/DESIGN.md` for the decisions that came out of it.
   A useful lesson: test species pairs in isolation (e.g. Hopper + Stalker) before the full set.

@@ -12,10 +12,17 @@ genes mutate generation after generation. Watch species adapt, split and go exti
 
 *Preview of the biome map produced by `tools/preview_world.py` (a NumPy replica of the generator).*
 
+## Screenshots
+
+Real captures from Godot 4.5.1 (taken with `tools/capture.tscn`):
+
+| Whole island | Day: a Stalker hunting, Hoppers fleeing into the shallows | Night: Stalkers at a fresh kill |
+|---|---|---|
+| ![](docs/images/screenshots/s1_overview.png) | ![](docs/images/screenshots/s2_day_hunt.png) | ![](docs/images/screenshots/s3_night.png) |
+
 ## Mock-ups
 
-Approximate renders made in Python from the same generator and tile-drawing rules (not real Godot
-screenshots — those will replace them once the project has been run):
+Approximate renders made in Python before the game could be run (not real Godot screenshots):
 
 | Near view, noon | Dusk | Night |
 |---|---|---|
@@ -132,6 +139,14 @@ scripts/
   util/            Data structures (min-heap)
 tools/             Helper scripts (world preview in Python)
 assets/override/   Drop-in replacement art
+```
+
+## Running the simulation headless
+
+```bash
+godot --headless --path . res://tools/headless_sim.tscn -- 30        # 30 simulated days, prints populations per day
+xvfb-run -a godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1280x720 \
+    res://tools/capture.tscn -- 0.5 3.0 shot.png -1 13                 # screenshot (see the script for arguments)
 ```
 
 ## Tuning the world without Godot

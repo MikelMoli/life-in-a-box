@@ -244,8 +244,9 @@ func graze(p: int, amount: float) -> float:
 		return 0.0
 	var biomass := maxf(growth[p] * genes[p * G + PlantGenome.ADULT_SIZE], 0.01)
 	var eaten := minf(amount, leaves[p] * biomass)
+	# Only the leaves are lost (which lowers photosynthesis); the plant's
+	# stored energy is untouched, so being eaten never starves it directly.
 	leaves[p] = maxf(leaves[p] - eaten / biomass, 0.0)
-	energy[p] -= eaten * 0.5
 	return eaten
 
 
