@@ -32,7 +32,8 @@ post-v1 ideas in `docs/ROADMAP.md`, config reference in `docs/CONFIG.md`.
 - Open balance decision (milestone 4): herbivores overshoot grass and the Hopper excludes Grazers/Foragers; see
   "Predation balance" in `docs/DESIGN.md` and the "Balance" options in `docs/ROADMAP.md`. The owner chose "no mating
   when hungry" (already in place), compensatory grass regrowth (did not fix it) and leaves eaten from the bottom up
-  (fixed the Grazers). Still open: Stalkers/Foragers starve out. Ask before more changes.
+  (fixed the Grazers). Carnivore fixes applied (retreat on wounds, young follow mother, healing while hungry,
+  wounded caution) but Stalkers/Foragers still starve out. Ask before more changes.
 - `tools/preview_world.py` is a NumPy replica of the world generator for tuning without Godot.
   Keep it in sync with `scripts/world/world_generator.gd` when changing the generator.
 - Balance was checked with throwaway Python replicas of the plant and animal rules (not in the repo);

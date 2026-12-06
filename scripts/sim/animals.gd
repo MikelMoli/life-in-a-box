@@ -79,6 +79,8 @@ var wounds := PackedFloat32Array()        ## 0..1: combat damage still unhealed;
 var threat := PackedInt32Array()          ## Attacker it flees from / strikes back at, or -1.
 var threat_uid := PackedInt64Array()
 var hunt_time := PackedFloat32Array()     ## Seconds spent on the current hunt.
+var mother := PackedInt32Array()          ## Mother's slot (young follow her and share her meals), or -1.
+var mother_uid := PackedInt64Array()
 var sickness := PackedFloat32Array()      ## 0..1+
 var age_days := PackedFloat32Array()
 var cooldown_days := PackedFloat32Array()
@@ -174,7 +176,10 @@ var _catch_min: float
 var _min_hunt_value: float
 var _give_up_s: float
 var _give_up_dist: float
-var _retreat_health: float
+var _retreat_wounds: float
+var _wounded_caution: float
+var _wound_heal_hungry: float
+var _follow_mother: float
 var _alarm_radius: float
 
 var _daylight := 1.0
@@ -221,6 +226,8 @@ func _init(world: WorldData, biomes: Biomes, vegetation: Vegetation, plants: Pla
 	threat.resize(capacity)
 	threat_uid.resize(capacity)
 	hunt_time.resize(capacity)
+	mother.resize(capacity)
+	mother_uid.resize(capacity)
 	sickness.resize(capacity)
 	age_days.resize(capacity)
 	cooldown_days.resize(capacity)
@@ -304,7 +311,10 @@ func _read_config() -> void:
 	_min_hunt_value = Config.get_float("animals.hunting.min_hunt_value", 0.05)
 	_give_up_s = Config.get_float("animals.hunting.give_up_seconds", 12.0)
 	_give_up_dist = Config.get_float("animals.hunting.give_up_distance_factor", 1.5)
-	_retreat_health = Config.get_float("animals.hunting.retreat_health", 0.35)
+	_retreat_wounds = clampf(Config.get_float("animals.hunting.retreat_wounds", 0.65), 0.0, 1.0)
+	_wounded_caution = Config.get_float("animals.hunting.wounded_caution", 2.0)
+	_wound_heal_hungry = Config.get_float("animals.combat.wound_heal_hungry_fraction", 0.4)
+	_follow_mother = Config.get_float("animals.follow_mother_distance", 2.0)
 	_alarm_radius = Config.get_float("animals.hunting.herd_alarm_radius", 6.0)
 
 
@@ -393,6 +403,8 @@ func spawn(p: Vector2, species_id: int, src: PackedFloat32Array, offset: int, ge
 	threat_uid[a] = -1
 	hunt_time[a] = 0.0
 	wounds[a] = 0.0
+	mother[a] = -1
+	mother_uid[a] = -1
 	var base := a * G
 	for g in G:
 		genes[base + g] = src[offset + g]
@@ -594,9 +606,11 @@ func _update_needs(a: int, dt: float, daylight: float) -> bool:
 	if hydration[a] <= 0.0:
 		hydration[a] = 0.0
 		health[a] -= _dehyd_dmg * dt
-	# Wounds heal slowly, and only when the animal is fed.
-	if wounds[a] > 0.0 and energy[a] > cap * 0.3:
-		wounds[a] = maxf(wounds[a] - _wound_heal * dt, 0.0)
+	# Wounds heal slowly: at full speed when fed, slower when hungry and not
+	# at all when starving.
+	if wounds[a] > 0.0 and energy[a] > 0.0:
+		var heal_factor := 1.0 if energy[a] > cap * 0.3 else _wound_heal_hungry
+		wounds[a] = maxf(wounds[a] - _wound_heal * heal_factor * dt, 0.0)
 	if sickness[a] > 0.0:
 		health[a] -= _sick_dmg * minf(sickness[a], 1.0) * dt
 		sickness[a] = maxf(sickness[a] - _sick_recovery * (0.5 + genes[base + AnimalGenome.TOXIN_RESISTANCE]) * dt, 0.0)
@@ -674,6 +688,14 @@ func _decide(a: int, daylight: float) -> void:
 				_start_wander(a)
 
 
+## Slot of [param a]'s mother if she is still alive, else -1.
+func _mother_of(a: int) -> int:
+	var m := mother[a]
+	if m < 0 or alive[m] == 0 or uid[m] != mother_uid[a]:
+		return -1
+	return m
+
+
 func _start_wander(a: int) -> void:
 	action[a] = Action.WANDER
 	var ang := _rng.randf() * TAU
@@ -684,6 +706,17 @@ func _start_wander(a: int) -> void:
 ## Picks what to eat: the best food in sight, or a hunt if some prey is worth
 ## more than that once the risk is counted.
 func _choose_food(a: int, daylight: float) -> void:
+	# Young eat with their mother when she is eating (her kill, her plant...).
+	var m := _mother_of(a)
+	if m >= 0 and not is_mature(a) and action[m] == Action.EAT:
+		var mp := Vector2(pos_x[m], pos_y[m])
+		var r := _sight(a, daylight)
+		if mp.distance_squared_to(Vector2(pos_x[a], pos_y[a])) <= r * r:
+			action[a] = Action.SEEK_FOOD
+			target_food[a] = target_food[m]
+			target_x[a] = floorf(mp.x) + 0.5
+			target_y[a] = floorf(mp.y) + 0.5
+			return
 	var food_score := _find_food(a, daylight)
 	if _meat_efficiency(a * G) >= _min_meat_eff:
 		var hunt_score := _find_prey(a, daylight)
@@ -803,7 +836,8 @@ func _find_prey(a: int, daylight: float) -> float:
 	var cap := _cap_per_size * size_a
 	var hunger := 1.0 - energy[a] / maxf(cap, 0.001)
 	# Aggressive and hungry animals take more risks.
-	var caution := (1.0 - genes[base + AnimalGenome.AGGRESSIVENESS]) * (1.0 - hunger * _hunger_risk)
+	# Wounded animals are more careful.
+	var caution := (1.0 - genes[base + AnimalGenome.AGGRESSIVENESS]) * (1.0 - hunger * _hunger_risk) * (1.0 + _wounded_caution * wounds[a])
 	var eff_m := _meat_efficiency(base)
 	var my_speed := speed_of(a)
 	var my_hp := maxf(max_hp(a), 0.001)
@@ -980,6 +1014,8 @@ func _reproduce(a: int, b: int) -> void:
 		var c := spawn(cp, species[a], child, 0, gen, uid[a], uid[b] if b >= 0 else -1, total / litter)
 		if c < 0:
 			break
+		mother[c] = a
+		mother_uid[c] = uid[a]
 	_start_wander(a)
 
 
@@ -1011,6 +1047,14 @@ func _act(a: int, dt_s: float) -> void:
 
 
 func _wander(a: int, dt_s: float) -> void:
+	# Young stay close to their mother.
+	var m := _mother_of(a)
+	if m >= 0 and not is_mature(a):
+		var mp := Vector2(pos_x[m], pos_y[m])
+		if mp.distance_to(Vector2(pos_x[a], pos_y[a])) > _follow_mother:
+			_move_towards(a, mp, dt_s, 1.0, false)
+			action[a] = Action.WANDER  # Stay wandering even if the way was blocked.
+			return
 	# Smooth random walk: small random turns.
 	var ang := atan2(dir_y[a], dir_x[a]) + _rng.randfn(0.0, 0.6) * dt_s * 3.0
 	dir_x[a] = cos(ang)
@@ -1142,9 +1186,11 @@ func _hunt(a: int, dt_s: float) -> void:
 	target_x[a] = bp.x
 	target_y[a] = bp.y
 	var dist := p.distance_to(bp)
-	# Give up after a long chase, when the prey gets away or when badly hurt.
-	var retreat := _retreat_health * (1.0 - 0.5 * genes[a * G + AnimalGenome.AGGRESSIVENESS])
-	if hunt_time[a] > _give_up_s or dist > _sight(a, _daylight) * _give_up_dist or health[a] < retreat:
+	# Give up after a long chase, when the prey gets away or when badly
+	# wounded (only combat wounds count: a starving hunter keeps trying).
+	# Aggressive animals hold on longer.
+	var retreat := _retreat_wounds + (1.0 - _retreat_wounds) * 0.5 * genes[a * G + AnimalGenome.AGGRESSIVENESS]
+	if hunt_time[a] > _give_up_s or dist > _sight(a, _daylight) * _give_up_dist or wounds[a] > retreat:
 		_start_wander(a)
 		return
 	# The prey runs away once it sees the hunter. Asleep, it only may hear it

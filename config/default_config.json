@@ -187,6 +187,7 @@
 		"mating_cooldown_days": 2.0,
 		"compatibility_threshold": 0.18,
 		"newborn_size_fraction": 0.4,
+		"follow_mother_distance": 2.0,
 		"combat": {
 			"hp_per_size": 1.0,
 			"hp_defense_bonus": 1.0,
@@ -196,6 +197,7 @@
 			"contact_distance": 0.6,
 			"sleeping_damage_multiplier": 2.0,
 			"wound_heal_per_day": 0.25,
+			"wound_heal_hungry_fraction": 0.4,
 			"wound_speed_penalty": 0.5,
 			"wound_vulnerability": 0.5,
 			"sickness_speed_penalty": 0.4,
@@ -215,7 +217,8 @@
 			"min_hunt_value": 0.05,
 			"give_up_seconds": 12.0,
 			"give_up_distance_factor": 1.5,
-			"retreat_health": 0.35,
+			"retreat_wounds": 0.65,
+			"wounded_caution": 2.0,
 			"herd_alarm_radius": 6.0
 		},
 		"mutation_step": 0.06,

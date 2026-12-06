@@ -16,7 +16,7 @@ The architecture should keep them easy to add.
 ## Animals
 - Herd cohesion: social animals actively stay together (today they only warn each other).
 - Defending kin: herd or pack mates joining a fight to protect an attacked member.
-- Parental care: young fed or protected by their parents (newborn predators now have to hunt on their own).
+- Parental care beyond following and sharing meals: parents bringing food, defending their young.
 - Territoriality and fights between members of the same species (mates, territory).
 
 ## Balance (open decision from milestone 4)
@@ -27,6 +27,8 @@ Candidate fixes, to be decided:
 - An advantage for big grazers at low grass (lower "worth going for" threshold, longer reach of travel).
 - (Done: leaves that regrow, eaten from the bottom up. Grazers now coexist with Hoppers.)
 - Still open: carnivores and omnivores (Stalkers, Foragers) starve out; the early peak touches the population cap.
+  (Done: retreat on wounds only, young follow their mother, healing while hungry, wounded caution. They raised
+  hunting success but did not save the Stalkers.)
 
 ## Interaction
 - Visual species editor.

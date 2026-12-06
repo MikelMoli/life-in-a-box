@@ -123,8 +123,16 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
     chosen values keep Hoppers below ~3,600 and the cap out of play. Grazers and Foragers still die out by day ~20.
   - *Leaves* (see section 2): this fixed the Grazers. In the replica Hoppers (~3,000) and Grazers (~1,000) now
     coexist for 60 days and plants stay around 5,000 (they used to fall to ~180).
-- **Still open**: Stalkers and Foragers die out (mostly starvation; Stalkers crash in the first two weeks), and the
-  early population peak touches the 5,000 cap.
+- **Carnivore diagnosis** (replica with per-hunt and per-death statistics): Stalkers found prey but 50–60 % of
+  their Hopper hunts were abandoned "badly hurt" because the retreat rule looked at health, which also drops from
+  hunger. Also: two thirds of dead Stalkers were young starving on their own; ~70 % carried wounds (from Grazers
+  and Foragers) that could not heal while hungry; Foragers out-hunt them for Hoppers. Four fixes were applied:
+  retreat on combat wounds only, young follow and eat with their mother, wounds heal (slower) while hungry,
+  wounded animals are more cautious. Hunt success on Hoppers went from 16 % to 35 % and abandoned-hurt hunts from
+  50–60 % to under 10 %.
+- **Still open**: with all four species Stalkers still die out around day 20 (young still two thirds of their
+  deaths; Foragers out-number and out-hunt them), Foragers fade later, and the early population peak touches the
+  5,000 cap. Hoppers + Grazers coexist.
 
 ### Combat and hunting
 
@@ -161,8 +169,12 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
 - **Sleeping animals are vulnerable**: they do not see hunters, only may hear them when very close; the first blow
   on a sleeping animal deals double damage (then it wakes up running). Nocturnal hunters thus find a niche in
   diurnal prey, and vice versa.
-- Hunters give up after a while, when the prey gets away or when they are badly hurt (aggressive ones hold on
-  longer).
+- Hunters give up after a while, when the prey gets away or when their combat wounds are serious (aggressive ones
+  hold on longer). Hunger does not count: a starving hunter keeps trying. Wounded animals are more cautious when
+  choosing prey.
+- Wounds heal at full speed when fed, slower when hungry, not at all when starving.
+- **Young follow their mother** (within a couple of tiles) and eat with her when she is eating, so young hunters
+  share her kills until they grow up.
 
 ### Decision making
 

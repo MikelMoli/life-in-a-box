@@ -120,6 +120,7 @@ Evolving plants. Main keys:
 | `mating_energy_fraction`, `offspring_cost_fraction`, `mating_cooldown_days` | Reproduction. |
 | `compatibility_threshold` | Maximum genetic distance (0..1) for two animals to breed. |
 | `newborn_size_fraction` | Size of newborns relative to adults (they grow until maturity). |
+| `follow_mother_distance` | Young stay within this distance of their mother, and eat with her when she is eating. |
 | `mutation_step` | Mutation size as a fraction of each gene's range. |
 | `genes.<gene>.min/max` | Range of every gene. |
 | `species.<key>` | Starting species: `name`, `description`, `count` and starting `genes`. |
@@ -133,7 +134,8 @@ Evolving plants. Main keys:
 | `contact_distance` | Fighting distance in tiles (plus a quarter of both sizes). |
 | `sleeping_damage_multiplier` | Damage of the first blow on a sleeping animal (which then wakes up and flees). |
 | `sleep_alert_distance`, `sleep_alert_per_second` | A sleeping animal may hear a hunter within this distance, with this chance per second. |
-| `wound_heal_per_day` | How fast wounds heal (only while the animal is fed). Health cannot recover past 1 − wounds. |
+| `wound_heal_per_day` | How fast wounds heal when fed (energy > 30 %). Health cannot recover past 1 − wounds. |
+| `wound_heal_hungry_fraction` | Healing speed when hungry, relative to fed (no healing at all when starving). |
 | `wound_speed_penalty` | Speed lost at 100 % wounds. |
 | `wound_vulnerability` | Extra damage taken at 100 % wounds. |
 | `sickness_speed_penalty` | Speed lost at 100 % sickness (poisonous plants, rotten meat). |
@@ -150,7 +152,8 @@ Evolving plants. Main keys:
 | `catch_speed_ratio_min` | Speed ratio (hunter / prey) at which an awake prey is considered almost impossible to catch; at 1 it is a sure catch. |
 | `min_hunt_value` | Minimum hunting score to start a hunt. |
 | `give_up_seconds`, `give_up_distance_factor` | A hunt ends after this long, or when the prey is farther than sight × this factor. |
-| `retreat_health` | Hunters abandon the fight below this health (lower for aggressive animals). |
+| `retreat_wounds` | Hunters abandon the fight when their combat wounds exceed this (aggressive animals hold on longer: up to halfway to 100 % at aggressiveness 1). Hunger does not count, so starving hunters keep trying. |
+| `wounded_caution` | Wounded animals are more careful: caution × (1 + this × wounds). |
 | `herd_alarm_radius` | A prey that spots a hunter warns kin within this radius; each runs too with probability sociability(prey) × sociability(kin). 0 disables. |
 
 ### `corpses`
