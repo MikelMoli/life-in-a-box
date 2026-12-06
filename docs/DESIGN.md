@@ -133,6 +133,11 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
 - **Still open**: with all four species Stalkers still die out around day 20 (young still two thirds of their
   deaths; Foragers out-number and out-hunt them), Foragers fade later, and the early population peak touches the
   5,000 cap. Hoppers + Grazers coexist.
+- **Niche separation tried (not adopted)**: making the Forager more vegetarian (diet 30 or 25, optionally less
+  aggressive) so it stops competing with the Stalker. It did not help: the Forager then competes with Hoppers for
+  grass and dies out first, and the Stalker still fades afterwards (≈ 60 → 7 by day 45). So competition with the
+  Forager is not the root cause. Next step agreed: run the game in Godot before more tuning, since all of this
+  comes from an approximate replica.
 
 ### Combat and hunting
 

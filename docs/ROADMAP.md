@@ -18,6 +18,9 @@ The architecture should keep them easy to add.
 - Defending kin: herd or pack mates joining a fight to protect an attacked member.
 - Parental care beyond following and sharing meals: parents bringing food, defending their young.
 - Territoriality and fights between members of the same species (mates, territory).
+- More starting species, only for niches nobody fills today, so they add diversity instead of competition:
+  an aquatic or amphibious animal (the habitat gene already exists), a nocturnal herbivore. Adding one is a config
+  entry (`animals.species`), no code. Most new species should come from evolution (species detection, milestone 5).
 
 ## Balance (open decision from milestone 4)
 Herbivores overshoot their food and the Hopper excludes the other herbivores before predators can respond.
