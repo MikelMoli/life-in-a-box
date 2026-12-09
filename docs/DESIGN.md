@@ -63,7 +63,8 @@
 ### Genes / traits
 
 - **Diet (0–100)**: 0 herbivore, 50 omnivore, 100 carnivore. It affects digestion (efficiency with each food;
-  generalists are less efficient) and behaviour (what it looks for when hungry).
+  generalists are less efficient) and behaviour (what it looks for when hungry). Animals at the ends of the
+  spectrum ignore the food they digest too poorly: below ~18 they never hunt, above ~82 they never eat plants.
 - **Reproduction (0–100)**: 0 always asexual, 100 always sexual; values in between are a probability.
 - **Body**: size, speed, defence (shell/spikes), colour (camouflage), attack/ferocity.
 - **Senses**: sight range, night vision.
@@ -163,6 +164,14 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   (their 16 % plant efficiency means ~6× more biomass per unit of energy than a herbivore). Plants die mostly of
   starvation (2,585, vs 1,073 of old age), i.e. from being stripped bare. Confirmed: Stalkers survive on vegetation
   when prey is scarce, which keeps too many of them alive and destroys the plants.
+  **Decision**: `min_plant_efficiency` (0.25), the mirror of `min_meat_efficiency`: animals that get less than 25 %
+  from vegetation never eat grass or plants (diet above ~82). Stalkers (90) become strict carnivores (prey and
+  carrion); it applies the same way to evolved species.
+  Result (60 days, seed 12345): Stalkers stay low (~30–65) and eat 99 % meat until day ~30 (later some lineages
+  evolve a diet below 82 and graze a little). Foragers take over (~960 by day 60) on grass, plants and Hoppers;
+  Hoppers fall to ~120. Plants still collapse (2,500 → 79), now stripped by Grazers and Foragers (2,400 plants
+  starved vs 800 of old age), and Grazers die out by day 60. So stripped plants starving is the next problem,
+  whoever eats them: bare plants (`bare_photosynthesis` 0.3) cannot pay their upkeep.
 
 ### Combat and hunting
 

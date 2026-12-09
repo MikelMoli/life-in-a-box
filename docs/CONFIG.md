@@ -116,6 +116,7 @@ Evolving plants. Main keys:
 | `stop_eating_bite_fraction` | Stop eating when a bite yields less than this fraction (food running out). |
 | `toxin_sickness`, `carrion_sickness` | Sickness from poisonous plants and rotten meat. |
 | `diet_specialization_exponent` | Generalist penalty: efficiency = (1 − diet)^k for plants, diet^k for meat. |
+| `min_plant_efficiency` | Animals whose plant efficiency ((1 − diet)^k) is below this never eat grass or plants (strict carnivores; with k = 0.8 and 0.25, diet above ~82). Mirrors `hunting.min_meat_efficiency`. |
 | `night_sight_penalty` | Sight lost at night by animals without night vision. |
 | `mating_energy_fraction`, `offspring_cost_fraction`, `mating_cooldown_days` | Reproduction. |
 | `compatibility_threshold` | Maximum genetic distance (0..1) for two animals to breed. |

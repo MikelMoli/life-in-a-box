@@ -181,6 +181,7 @@
 		"toxin_sickness": 1.0,
 		"carrion_sickness": 1.0,
 		"diet_specialization_exponent": 0.8,
+		"min_plant_efficiency": 0.25,
 		"night_sight_penalty": 0.6,
 		"mating_energy_fraction": 0.6,
 		"offspring_cost_fraction": 0.4,

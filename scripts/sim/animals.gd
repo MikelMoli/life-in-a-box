@@ -170,6 +170,7 @@ var _sleep_alert_dist: float
 var _sleep_alert_rate: float
 # Hunting.
 var _min_meat_eff: float
+var _min_plant_eff: float
 var _pack_radius: float
 var _max_helpers: float
 var _join_hunger: float
@@ -294,6 +295,7 @@ func _read_config() -> void:
 	_toxin_sickness = Config.get_float("animals.toxin_sickness", 1.0)
 	_carrion_sickness = Config.get_float("animals.carrion_sickness", 1.0)
 	_diet_exp = Config.get_float("animals.diet_specialization_exponent", 0.8)
+	_min_plant_eff = Config.get_float("animals.min_plant_efficiency", 0.25)
 	_night_penalty = Config.get_float("animals.night_sight_penalty", 0.6)
 	_mating_fraction = Config.get_float("animals.mating_energy_fraction", 0.6)
 	_offspring_cost = Config.get_float("animals.offspring_cost_fraction", 0.4)
@@ -846,7 +848,7 @@ func _find_food(a: int, daylight: float) -> float:
 			if dist > r:
 				continue
 			var falloff := 1.0 / (1.0 + dist * 0.3)
-			if eff_p > 0.05:
+			if eff_p >= _min_plant_eff:  # Strict carnivores never graze or browse.
 				var g := grass[t]
 				if g > 0.25:
 					var s := g * _grass_energy * eff_p * falloff
