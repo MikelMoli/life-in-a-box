@@ -54,6 +54,7 @@ func _capture(main: Node) -> void:
 	main._day_night.update_time(main.clock.time_of_day())
 	main._hud.update_status(main.clock, 0)
 	main._hud.set_tile_info("")
+	main._hud.set_creature_info("")
 	main._update_stats(1.0)
 	# Let the renderers catch up.
 	for _f in 4:

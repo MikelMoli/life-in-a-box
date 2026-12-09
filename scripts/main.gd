@@ -191,6 +191,7 @@ func _update_tile_info() -> void:
 	var y := int(floor(mp.y))
 	if not world.in_bounds(x, y):
 		_hud.set_tile_info("")
+		_hud.set_creature_info("")
 		return
 	var i := world.index(x, y)
 	var sea := world.sea_level
@@ -206,14 +207,16 @@ func _update_tile_info() -> void:
 		world.water_distance[i],
 		w.length(), int(wind_deg),
 	]
+	_hud.set_tile_info(info)
+	var creature := ""
 	var animal := animals.nearest(mp, 0.8)
 	if animal >= 0:
-		info += "\n\n" + animals.describe(animal)
+		creature = animals.describe(animal)
 	else:
 		var plant := plants.tile_plant[i]
 		if plant >= 0:
-			info += "\n\n" + plants.describe(plant)
-	_hud.set_tile_info(info)
+			creature = plants.describe(plant)
+	_hud.set_creature_info(creature)
 
 
 func _update_stats(delta: float) -> void:

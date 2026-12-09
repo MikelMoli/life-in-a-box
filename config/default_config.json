@@ -293,6 +293,11 @@
 		"wind_arrow_spacing_tiles": 6,
 		"animal_sprites": { "carnivore_diet": 70.0, "omnivore_diet": 30.0, "big_herbivore_size": 1.0 }
 	},
+	"ui": {
+		"show_terrain_panel": true,
+		"show_creature_panel": true,
+		"show_stats_panel": true
+	},
 	"art": {
 		"tile_variants": 4,
 		"override_dirs": ["res://assets/override", "user://override"]

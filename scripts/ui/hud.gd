@@ -15,6 +15,14 @@ var _time_label: Label
 var _speed_label: Label
 var _perf_label: Label
 var _tile_label: Label
+var _creature_label: Label
+var _tile_panel: PanelContainer
+var _creature_panel: PanelContainer
+var _stats_panel: PanelContainer
+var _panel_buttons: Array[Button] = []
+
+## Space kept free at the bottom for the panel toggle buttons.
+const TOGGLE_BAR_HEIGHT := 40.0
 var _pause_button: Button
 var _max_button: Button
 var _overlay_option: OptionButton
@@ -64,24 +72,50 @@ func _ready() -> void:
 	bar.add_child(spacer)
 	_perf_label = _label(bar, "")
 
-	# --- Bottom-left: tile info ---
-	var info := PanelContainer.new()
-	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	info.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	info.position.y -= 8
-	add_child(info)
+	# --- Bottom-left: info about the tile, and the animal or plant, under the cursor ---
+	var left := HBoxContainer.new()
+	left.alignment = BoxContainer.ALIGNMENT_BEGIN
+	left.add_theme_constant_override("separation", 4)
+	left.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	left.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.offset_bottom = -TOGGLE_BAR_HEIGHT
+	add_child(left)
+	_tile_panel = PanelContainer.new()
+	_tile_panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	left.add_child(_tile_panel)
 	_tile_label = Label.new()
-	_tile_label.custom_minimum_size = Vector2(260, 0)
-	info.add_child(_tile_label)
+	_tile_label.custom_minimum_size = Vector2(220, 0)
+	_tile_panel.add_child(_tile_label)
+	_creature_panel = PanelContainer.new()
+	_creature_panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	left.add_child(_creature_panel)
+	_creature_label = Label.new()
+	_creature_label.custom_minimum_size = Vector2(240, 0)
+	_creature_panel.add_child(_creature_label)
 
 	# --- Bottom-right: population stats ---
-	var stats := PanelContainer.new()
-	stats.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	stats.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	stats.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(stats)
+	_stats_panel = PanelContainer.new()
+	_stats_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_stats_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_stats_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_stats_panel.offset_bottom = -TOGGLE_BAR_HEIGHT
+	add_child(_stats_panel)
 	_stats_label = Label.new()
-	stats.add_child(_stats_label)
+	_stats_panel.add_child(_stats_label)
+
+	# --- Bottom-centre: buttons to show/hide each panel ---
+	var toggle_bar := PanelContainer.new()
+	toggle_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	toggle_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toggle_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(toggle_bar)
+	var toggles := HBoxContainer.new()
+	toggles.add_theme_constant_override("separation", 4)
+	toggle_bar.add_child(toggles)
+	_panel_toggle(toggles, "Terrain", "Show/hide the tile info (T)", _tile_panel, "ui.show_terrain_panel")
+	_panel_toggle(toggles, "Creature", "Show/hide the animal/plant info (C)", _creature_panel, "ui.show_creature_panel")
+	_panel_toggle(toggles, "Stats", "Show/hide the population stats (P)", _stats_panel, "ui.show_stats_panel")
 
 	# --- Centre: loading message ---
 	_loading_label = Label.new()
@@ -110,6 +144,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			overlay_selected.emit(next)
 		KEY_N:
 			new_world_requested.emit()
+		KEY_T:
+			_panel_buttons[0].button_pressed = not _panel_buttons[0].button_pressed
+		KEY_C:
+			_panel_buttons[1].button_pressed = not _panel_buttons[1].button_pressed
+		KEY_P:
+			_panel_buttons[2].button_pressed = not _panel_buttons[2].button_pressed
 		_:
 			var speeds: Array = Config.get_array("time.speeds")
 			var k := key.keycode - KEY_1
@@ -139,6 +179,27 @@ func set_stats(text: String) -> void:
 
 func set_tile_info(text: String) -> void:
 	_tile_label.text = text
+	# An empty panel is hidden, but keeps its on/off state.
+	_tile_panel.self_modulate.a = 1.0 if text != "" else 0.0
+
+
+func set_creature_info(text: String) -> void:
+	_creature_label.text = text
+	_creature_panel.self_modulate.a = 1.0 if text != "" else 0.0
+
+
+## A toggle button that shows or hides [param panel] (initial state from config).
+func _panel_toggle(parent: Control, text: String, tooltip: String, panel: Control, key: String) -> void:
+	var b := Button.new()
+	b.text = text
+	b.tooltip_text = tooltip
+	b.focus_mode = Control.FOCUS_NONE
+	b.toggle_mode = true
+	b.toggled.connect(func(on: bool): panel.visible = on)
+	b.button_pressed = Config.get_bool(key, true)
+	panel.visible = b.button_pressed
+	parent.add_child(b)
+	_panel_buttons.append(b)
 
 
 func _button(parent: Control, text: String, tooltip: String, on_press: Callable) -> Button:

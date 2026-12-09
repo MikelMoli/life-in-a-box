@@ -56,6 +56,7 @@ Approximate renders made in Python before the game could be run (not real Godot 
 | Max speed | `M` |
 | Cycle data layer | `L` |
 | New random world | `N` |
+| Show/hide the terrain, creature and stats panels | `T` `C` `P`, or the three buttons at the bottom |
 
 Hover over a tile to see its biome, elevation, temperature, humidity, grass, distance to water and wind.
 

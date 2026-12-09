@@ -171,6 +171,11 @@ Zoom limits, zoom level where the far (colour map) view kicks in, overlay opacit
 `animal_sprites`: diet and size thresholds that pick each animal's body sprite from its genes (carnivore, omnivore,
 big herbivore, small herbivore).
 
+### `ui`
+`show_terrain_panel`, `show_creature_panel`, `show_stats_panel`: whether each bottom panel (tile info, hovered
+animal/plant, population stats) starts visible. They can be toggled in game with the buttons at the bottom centre
+or `T`, `C`, `P`.
+
 ### `art`
 `tile_variants`: procedural variants per biome. `override_dirs`: folders searched for hand-drawn art
 (see the README).
