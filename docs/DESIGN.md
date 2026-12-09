@@ -172,6 +172,22 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   Hoppers fall to ~120. Plants still collapse (2,500 → 79), now stripped by Grazers and Foragers (2,400 plants
   starved vs 800 of old age), and Grazers die out by day 60. So stripped plants starving is the next problem,
   whoever eats them: bare plants (`bare_photosynthesis` 0.3) cannot pay their upkeep.
+- **Plants surviving browsing** (6 variants in parallel, 60 days, seed 12345, via the overrides file of
+  `tools/headless_sim.tscn`). Every variant saves the plants; what differs is who wins:
+
+  | Variant | Day 60: Hopper / Grazer / Forager / Stalker / plants |
+  |---|---|
+  | bare 0.6 | 854 / 58 / 2308 / 0 / 1446 |
+  | bare 0.6, starvation 6 days | 745 / 82 / 1794 / 24 / 1547 |
+  | bare 0.8 | 901 / 140 / 1712 / 4 / 3845 |
+  | bare 1.0 | 997 / 143 / 2164 / 6 / 6682 |
+  | bare 0.6, leaf regrowth 0.15 | 1156 / 3 / 470 / 625 / 2989 |
+  | **bare 0.8, leaf regrowth 0.15 (adopted)** | 3646 / 397 / 824 / 129 / 4310 |
+
+  With slow leaf regrowth Foragers take over and Stalkers die out. The adopted one keeps all four species
+  steady from day ~20 to 60 (plants ~4,300) **but the total sits at the 5,000 cap** (from day ~30), so the cap
+  still decides. Next: find what should hold herbivores below the cap (e.g. fewer offspring when food is scarce,
+  or the Hopper's litter), then check other seeds.
 
 ### Combat and hunting
 

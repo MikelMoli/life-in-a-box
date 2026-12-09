@@ -34,7 +34,7 @@ post-v1 ideas in `docs/ROADMAP.md`, config reference in `docs/CONFIG.md`.
   - `tools/capture.tscn`: real screenshots with `xvfb-run` + `--rendering-driver opengl3 --audio-driver Dummy`.
   - `docs/.gdignore` keeps Godot from importing the doc images.
   - Speed: ~75 s of computation per simulated day at ~5,000 animals (a day lasts 120 s at x1).
-- Open balance decision (milestone 4): herbivores overshoot grass and the Hopper excludes Grazers/Foragers; see
+- Open balance decision (milestone 4; latest status at the end of "Predation balance" in DESIGN.md): herbivores overshoot grass and the Hopper excludes Grazers/Foragers; see
   "Predation balance" in `docs/DESIGN.md` and the "Balance" options in `docs/ROADMAP.md`. The owner chose "no mating
   when hungry" (already in place), compensatory grass regrowth (did not fix it) and leaves eaten from the bottom up
   (fixed the Grazers). Carnivore fixes applied (retreat on wounds, young follow mother, healing while hungry,
