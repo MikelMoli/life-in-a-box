@@ -3,7 +3,9 @@ extends Node
 ## simulated day. Useful to check balance and catch runtime errors.
 ##
 ## Usage (from the project folder):
-##   godot --headless --path . res://tools/headless_sim.tscn -- [days] [seed]
+##   godot --headless --path . res://tools/headless_sim.tscn -- [days] [seed] [overrides.json]
+## overrides.json (optional, absolute path): config values merged on top, to compare
+## balance variants in parallel runs.
 ## (A scene rather than --script so that the Config autoload is available.)
 
 var _days := 10
@@ -16,6 +18,8 @@ func _ready() -> void:
 		_days = int(args[0])
 	if args.size() > 1:
 		_seed = int(args[1])
+	if args.size() > 2:
+		Config.apply_override_file(args[2])
 	_run.call_deferred()
 
 

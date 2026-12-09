@@ -30,6 +30,13 @@ func reload() -> void:
 		print("Config: applied user overrides from ", ProjectSettings.globalize_path(USER_PATH))
 
 
+## Deep-merges the JSON file at [param path] on top of the current values
+## (used by tools/headless_sim.tscn to test config variants side by side).
+func apply_override_file(path: String) -> void:
+	_deep_merge(data, _load_json(path))
+	print("Config: applied overrides from ", path)
+
+
 ## Returns the raw value at a dotted path, or [param default] if missing.
 func get_value(path: String, default: Variant = null) -> Variant:
 	var node: Variant = data
