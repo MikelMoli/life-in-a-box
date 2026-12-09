@@ -71,6 +71,9 @@ var seed_genes := PackedFloat32Array()  ## seed_capacity * G floats.
 # --- Stats ----------------------------------------------------------------------
 var births := 0
 var deaths := 0
+## Deaths by cause, for balance stats: old age and starvation.
+var deaths_old_age := 0
+var deaths_starved := 0
 var seeds_released := 0
 
 var _world: WorldData
@@ -323,6 +326,10 @@ func _update_plants(day_fraction: float) -> void:
 			starving_days[p] = 0.0
 
 		if age_days[p] >= genes[base + PlantGenome.LIFESPAN_DAYS] or starving_days[p] >= _starvation:
+			if starving_days[p] >= _starvation:
+				deaths_starved += 1
+			else:
+				deaths_old_age += 1
 			kill(p)
 			continue
 

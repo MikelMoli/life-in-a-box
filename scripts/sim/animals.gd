@@ -95,6 +95,10 @@ var deaths := 0
 var deaths_by_cause := {}
 var hunts_started := 0
 var kills := 0
+## Balance stats: energy gained per species and food ([code]species * 4 + Food[/code]),
+## and plant leaves (biomass) eaten per species.
+var energy_eaten := PackedFloat64Array()
+var leaves_eaten := PackedFloat64Array()
 
 # --- Spatial grid ------------------------------------------------------------------
 var _cell := 8
@@ -349,6 +353,8 @@ func populate() -> void:
 		var sd: Dictionary = defs[key]
 		species_keys.append(str(key))
 		species_names.append(str(sd.get("name", str(key).capitalize())))
+		energy_eaten.resize(species_names.size() * 4)
+		leaves_eaten.resize(species_names.size())
 		var genome := genome_def.from_dict(sd.get("genes", {}))
 		var wanted := int(sd.get("count", 0))
 		# Each species starts in a few herds around suitable spots.
@@ -1245,6 +1251,9 @@ func _eat(a: int, dt_s: float) -> void:
 				if rotten:
 					sickness[a] += eaten * (1.0 - genes[base + AnimalGenome.CARRION_TOLERANCE]) * _carrion_sickness
 	energy[a] = minf(energy[a] + gained, cap)
+	energy_eaten[species[a] * 4 + target_food[a]] += gained
+	if target_food[a] == Food.PLANT:
+		leaves_eaten[species[a]] += eaten
 	# Done when full, or when the food is running out: without this check an
 	# animal would stay forever on an empty tile nibbling the regrowth.
 	if energy[a] >= cap * 0.95 or wanted <= 0.0 or eaten < wanted * _stop_eating:

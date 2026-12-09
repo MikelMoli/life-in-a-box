@@ -44,6 +44,8 @@ func _run() -> void:
 			animals.tick(clock.tick_seconds(), clock.tick_day_fraction(), day_night.daylight(clock.time_of_day()))
 			clock.advance()
 		_report(d + 1, animals, plants, corpses, vegetation, t0)
+		if (d + 1) % 10 == 0 or d + 1 == _days:
+			_report_food(animals, plants)
 	print("deaths: ", animals.deaths_by_cause)
 	get_tree().quit()
 
@@ -57,3 +59,16 @@ func _report(day: int, animals: Animals, plants: Plants, corpses: Corpses, veget
 		day, ", ".join(parts), plants.count, corpses.count,
 		vegetation.total() / vegetation.grass.size(), animals.hunts_started, animals.kills,
 		(Time.get_ticks_msec() - t0) / 1000.0])
+
+
+## Food sources (energy gained, cumulative) per species, and what plants die of.
+func _report_food(animals: Animals, plants: Plants) -> void:
+	for k in animals.species_names.size():
+		var g := animals.energy_eaten[k * 4 + Animals.Food.GRASS]
+		var p := animals.energy_eaten[k * 4 + Animals.Food.PLANT]
+		var m := animals.energy_eaten[k * 4 + Animals.Food.MEAT]
+		var total := maxf(g + p + m, 0.0001)
+		print("  food %-8s grass %3d%%  plants %3d%%  meat %3d%%  (energy %.0f, leaves eaten %.0f)" % [
+			animals.species_names[k], int(100 * g / total), int(100 * p / total), int(100 * m / total),
+			total, animals.leaves_eaten[k]])
+	print("  plants: births %d, died of old age %d, starved %d" % [plants.births, plants.deaths_old_age, plants.deaths_starved])

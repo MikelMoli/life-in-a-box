@@ -158,6 +158,11 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   (low point ~17, back to ~100). Foragers die out by day 21. Plants decline steadily (2,580 → 217) even when
   herbivores are few: open question whether Stalkers living on plants (16 % efficiency) explain it. Deaths:
   predation 22,453, starvation 6,443, combat 981.
+- **What each species eats** (same run, measured with the food stats of `tools/headless_sim.tscn`): from day 20 to 60
+  Stalkers got ~57 % of their energy from grass and ~12 % from plants, and stripped ~90 % of all the leaves eaten
+  (their 16 % plant efficiency means ~6× more biomass per unit of energy than a herbivore). Plants die mostly of
+  starvation (2,585, vs 1,073 of old age), i.e. from being stripped bare. Confirmed: Stalkers survive on vegetation
+  when prey is scarce, which keeps too many of them alive and destroys the plants.
 
 ### Combat and hunting
 
