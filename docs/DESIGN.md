@@ -77,6 +77,8 @@
 ### Needs
 
 - Hunger (energy), thirst, rest (sleep; diurnal/nocturnal), reproductive drive.
+- **Mating takes time** (`mating_seconds`, 4 s by default; asexual reproduction too), shown with a heart over the
+  animals. Being attacked or the partner leaving interrupts it, and no offspring is produced.
 
 ### Feeding (balance decisions from milestone 3)
 
@@ -178,15 +180,26 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
 - **Escape**: a prey runs when it sees its hunter, and keeps running while that hunter is still hunting nearby.
   It **warns its herd**: kin nearby run too, with probability sociability × sociability, so herding protects.
   A cornered prey stays and fights.
-- **Sleeping animals are vulnerable**: they do not see hunters, only may hear them when very close; the first blow
-  on a sleeping animal deals double damage (then it wakes up running). Nocturnal hunters thus find a niche in
-  diurnal prey, and vice versa.
+- **Sleeping animals are vulnerable**: they do not see hunters, only may hear them when very close. A hunter that
+  reaches a sleeping animal kills it outright (ambush; the herd nearby may wake up). Nocturnal hunters thus find a
+  niche in diurnal prey, and vice versa. (`ambush_kills_sleeping` can turn this back into a heavy first blow.)
+- **Sleeping place**: land animals do not sleep in water; when tired in water they walk to the nearest dry tile
+  first. Aquatic and amphibious animals (habitat ≥ 0.5) can sleep anywhere.
+- **Swimming**: land animals move slowly in water (35 % speed) and each tile costs 3× the energy; aquatic animals
+  swim fast at the normal cost.
 - Hunters give up after a while, when the prey gets away or when their combat wounds are serious (aggressive ones
   hold on longer). Hunger does not count: a starving hunter keeps trying. Wounded animals are more cautious when
   choosing prey.
 - Wounds heal at full speed when fed, slower when hungry, not at all when starving.
 - **Young follow their mother** (within a couple of tiles) and eat with her when she is eating, so young hunters
   share her kills until they grow up.
+
+### Interim sprites (before milestone 6)
+
+- Each animal's body sprite is picked from its genes, so it follows evolution: carnivore (diet ≥ 70, lean, long
+  tail), omnivore (diet ≥ 30, stocky, striped), big herbivore (size ≥ 1, long legs and antlers), small herbivore
+  (long ears). Plants keep their per-kind shapes (fruit trees now show fruit). Milestone 6 replaces this with
+  sprites composed from every gene.
 
 ### Decision making
 

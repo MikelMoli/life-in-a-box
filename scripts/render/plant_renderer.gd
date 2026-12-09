@@ -151,6 +151,10 @@ func _plant_image(shape: int, s: int) -> Image:
 			_disc(img, Vector2(mid - 0.5, s * 0.42), s * 0.36, outline)
 			_disc(img, Vector2(mid - 0.5, s * 0.42), s * 0.30, Color(0.85, 0.85, 0.85))
 			_disc(img, Vector2(mid - 2.0, s * 0.34), s * 0.12, Color.WHITE)
+			# Fruits.
+			for fr in [Vector2i(mid + 2, int(s * 0.36)), Vector2i(mid - 3, int(s * 0.55)), Vector2i(mid + 1, int(s * 0.6))]:
+				img.set_pixel(fr.x, fr.y, Color(0.9, 0.45, 0.15))
+				img.set_pixel(fr.x + 1, fr.y, Color(0.9, 0.45, 0.15))
 		1:  # Bush: low and wide, with berries.
 			_disc(img, Vector2(mid - 0.5, s * 0.72), s * 0.34, outline)
 			_disc(img, Vector2(mid - 0.5, s * 0.72), s * 0.28, Color(0.82, 0.82, 0.82))

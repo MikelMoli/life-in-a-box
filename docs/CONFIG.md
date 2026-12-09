@@ -120,6 +120,9 @@ Evolving plants. Main keys:
 | `mating_energy_fraction`, `offspring_cost_fraction`, `mating_cooldown_days` | Reproduction. |
 | `compatibility_threshold` | Maximum genetic distance (0..1) for two animals to breed. |
 | `newborn_size_fraction` | Size of newborns relative to adults (they grow until maturity). |
+| `swim_speed_fraction`, `swim_energy_multiplier` | Land animals in water: speed fraction and extra energy per tile moved (aquatic animals swim at full speed and normal cost). |
+| `mating_seconds` | How long mating lasts (a heart is shown); asexual reproduction takes the same time. |
+| `rest_search_tiles` | Land animals do not sleep in water: they look for dry land within this distance first. |
 | `follow_mother_distance` | Young stay within this distance of their mother, and eat with her when she is eating. |
 | `mutation_step` | Mutation size as a fraction of each gene's range. |
 | `genes.<gene>.min/max` | Range of every gene. |
@@ -132,6 +135,7 @@ Evolving plants. Main keys:
 | `damage_per_second`, `attack_floor` | Damage per second = `damage_per_second` × (`attack_floor` + attack) × size^0.75 × (0.5 + 0.5 × health). The floor lets animals with no attack still bite a little. |
 | `defense_reduction` | Fraction of the damage removed at defence 1. |
 | `contact_distance` | Fighting distance in tiles (plus a quarter of both sizes). |
+| `ambush_kills_sleeping` | A hunter that reaches a sleeping animal kills it outright (ambush). If false, the first blow does `sleeping_damage_multiplier` damage and wakes it. |
 | `sleeping_damage_multiplier` | Damage of the first blow on a sleeping animal (which then wakes up and flees). |
 | `sleep_alert_distance`, `sleep_alert_per_second` | A sleeping animal may hear a hunter within this distance, with this chance per second. |
 | `wound_heal_per_day` | How fast wounds heal when fed (energy > 30 %). Health cannot recover past 1 − wounds. |
@@ -161,6 +165,8 @@ Evolving plants. Main keys:
 
 ### `rendering`
 Zoom limits, zoom level where the far (colour map) view kicks in, overlay opacity and wind arrow spacing.
+`animal_sprites`: diet and size thresholds that pick each animal's body sprite from its genes (carnivore, omnivore,
+big herbivore, small herbivore).
 
 ### `art`
 `tile_variants`: procedural variants per biome. `override_dirs`: folders searched for hand-drawn art

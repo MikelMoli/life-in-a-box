@@ -188,6 +188,10 @@
 		"compatibility_threshold": 0.18,
 		"newborn_size_fraction": 0.4,
 		"follow_mother_distance": 2.0,
+		"swim_speed_fraction": 0.35,
+		"swim_energy_multiplier": 3.0,
+		"mating_seconds": 4.0,
+		"rest_search_tiles": 8,
 		"combat": {
 			"hp_per_size": 1.0,
 			"hp_defense_bonus": 1.0,
@@ -195,6 +199,7 @@
 			"attack_floor": 0.1,
 			"defense_reduction": 0.6,
 			"contact_distance": 0.6,
+			"ambush_kills_sleeping": true,
 			"sleeping_damage_multiplier": 2.0,
 			"wound_heal_per_day": 0.25,
 			"wound_heal_hungry_fraction": 0.4,
@@ -282,7 +287,8 @@
 		"min_zoom": 0.08,
 		"max_zoom": 6.0,
 		"overlay_opacity": 0.7,
-		"wind_arrow_spacing_tiles": 6
+		"wind_arrow_spacing_tiles": 6,
+		"animal_sprites": { "carnivore_diet": 70.0, "omnivore_diet": 30.0, "big_herbivore_size": 1.0 }
 	},
 	"art": {
 		"tile_variants": 4,

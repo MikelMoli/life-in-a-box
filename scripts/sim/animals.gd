@@ -28,8 +28,8 @@ extends RefCounted
 ## Storage: structure of arrays with a fixed capacity and a free list.
 ## A uniform spatial grid (rebuilt every tick) answers "who is near me".
 
-enum Action { WANDER, SEEK_FOOD, EAT, SEEK_WATER, DRINK, SLEEP, SEEK_MATE, HUNT, FLEE }
-const ACTION_NAMES := ["Wandering", "Looking for food", "Eating", "Going to water", "Drinking", "Sleeping", "Looking for a mate", "Hunting", "Fleeing"]
+enum Action { WANDER, SEEK_FOOD, EAT, SEEK_WATER, DRINK, SLEEP, SEEK_MATE, HUNT, FLEE, SEEK_REST, MATE }
+const ACTION_NAMES := ["Wandering", "Looking for food", "Eating", "Going to water", "Drinking", "Sleeping", "Looking for a mate", "Hunting", "Fleeing", "Looking for a place to sleep", "Mating"]
 
 enum Food { NONE, GRASS, PLANT, MEAT }
 
@@ -79,6 +79,7 @@ var wounds := PackedFloat32Array()        ## 0..1: combat damage still unhealed;
 var threat := PackedInt32Array()          ## Attacker it flees from / strikes back at, or -1.
 var threat_uid := PackedInt64Array()
 var hunt_time := PackedFloat32Array()     ## Seconds spent on the current hunt.
+var mate_time := PackedFloat32Array()     ## Seconds mating so far; -1 for the partner who just waits.
 var mother := PackedInt32Array()          ## Mother's slot (young follow her and share her meals), or -1.
 var mother_uid := PackedInt64Array()
 var sickness := PackedFloat32Array()      ## 0..1+
@@ -180,6 +181,11 @@ var _retreat_wounds: float
 var _wounded_caution: float
 var _wound_heal_hungry: float
 var _follow_mother: float
+var _ambush_kills: bool
+var _swim_speed: float
+var _swim_cost: float
+var _mating_s: float
+var _rest_search: int
 var _alarm_radius: float
 
 var _daylight := 1.0
@@ -227,6 +233,7 @@ func _init(world: WorldData, biomes: Biomes, vegetation: Vegetation, plants: Pla
 	threat_uid.resize(capacity)
 	hunt_time.resize(capacity)
 	mother.resize(capacity)
+	mate_time.resize(capacity)
 	mother_uid.resize(capacity)
 	sickness.resize(capacity)
 	age_days.resize(capacity)
@@ -315,6 +322,11 @@ func _read_config() -> void:
 	_wounded_caution = Config.get_float("animals.hunting.wounded_caution", 2.0)
 	_wound_heal_hungry = Config.get_float("animals.combat.wound_heal_hungry_fraction", 0.4)
 	_follow_mother = Config.get_float("animals.follow_mother_distance", 2.0)
+	_ambush_kills = Config.get_bool("animals.combat.ambush_kills_sleeping", true)
+	_swim_speed = Config.get_float("animals.swim_speed_fraction", 0.35)
+	_swim_cost = Config.get_float("animals.swim_energy_multiplier", 3.0)
+	_mating_s = maxf(Config.get_float("animals.mating_seconds", 4.0), 0.0)
+	_rest_search = maxi(Config.get_int("animals.rest_search_tiles", 8), 1)
 	_alarm_radius = Config.get_float("animals.hunting.herd_alarm_radius", 6.0)
 
 
@@ -554,7 +566,7 @@ func _terrain_factor(base: int, t: int) -> float:
 	if _biomes.is_land[b] == 1:
 		return lerpf(1.0, 0.3, clampf((habitat - 0.5) * 2.0, 0.0, 1.0)) / _biomes.move_cost[b]
 	# Water: aquatic animals swim fast, land animals wade slowly.
-	return lerpf(0.35, 1.5, habitat)
+	return lerpf(_swim_speed, 1.5, habitat)
 
 
 # ==== Simulation ========================================================================
@@ -647,7 +659,7 @@ func _decide(a: int, daylight: float) -> void:
 	var sleepy := fatigue[a] + (0.35 if rest_time else 0.0)
 
 	# Chases and escapes run until they end by themselves (see _hunt and _flee).
-	if action[a] == Action.HUNT or action[a] == Action.FLEE:
+	if action[a] == Action.HUNT or action[a] == Action.FLEE or action[a] == Action.MATE:
 		return
 	# Keep sleeping unless something is urgent.
 	if action[a] == Action.SLEEP and fatigue[a] > 0.05 and hunger < 0.85 and thirst < 0.85:
@@ -680,12 +692,59 @@ func _decide(a: int, daylight: float) -> void:
 		Action.SEEK_FOOD:
 			_choose_food(a, daylight)
 		Action.SLEEP:
-			action[a] = Action.SLEEP
+			_go_to_sleep(a)
 		Action.SEEK_MATE:
 			_try_reproduce(a, daylight)
 		_:
 			if action[a] != Action.WANDER:
 				_start_wander(a)
+
+
+## Sleeps here if it can (land animals do not sleep in water); otherwise
+## walks to the nearest dry tile first.
+func _go_to_sleep(a: int) -> void:
+	if _can_sleep_at(a, _world.index_at(Vector2(pos_x[a], pos_y[a]))):
+		action[a] = Action.SLEEP
+		return
+	var t := _nearest_rest_tile(a)
+	if t < 0:
+		_start_wander(a)
+		return
+	action[a] = Action.SEEK_REST
+	target_x[a] = t % _world.width + 0.5
+	target_y[a] = t / _world.width + 0.5
+
+
+## Land animals sleep on land; aquatic and amphibious ones anywhere.
+func _can_sleep_at(a: int, t: int) -> bool:
+	return _biomes.is_land[_world.biome[t]] == 1 or genes[a * G + AnimalGenome.HABITAT] >= 0.5
+
+
+## Closest tile within rest_search_tiles where [param a] can sleep, or -1.
+func _nearest_rest_tile(a: int) -> int:
+	var cx := int(pos_x[a])
+	var cy := int(pos_y[a])
+	for r in range(1, _rest_search + 1):
+		var best := -1
+		var best_d := INF
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue  # Only the ring at distance r.
+				var x := cx + dx
+				var y := cy + dy
+				if not _world.in_bounds(x, y):
+					continue
+				var t := y * _world.width + x
+				if not _can_sleep_at(a, t) or not _walkable_at(genes, a * G, Vector2(x + 0.5, y + 0.5)):
+					continue
+				var d := float(dx * dx + dy * dy)
+				if d < best_d:
+					best_d = d
+					best = t
+		if best >= 0:
+			return best
+	return -1
 
 
 ## Slot of [param a]'s mother if she is still alive, else -1.
@@ -870,6 +929,8 @@ func _find_prey(a: int, daylight: float) -> float:
 		var fight_s := health[b] * max_hp(b) / maxf(pack_dps, 0.0001)
 		var prey_dps := _dps(b) * (1.0 - _def_reduction * my_defense) * vulnerability * (0.5 if asleep else 1.0)
 		var wound := prey_dps * fight_s / my_hp
+		if asleep and _ambush_kills:
+			wound = 0.0  # A sleeping prey is killed before it can fight back.
 		var loss := (1.0 / (1.0 + mates)) * (minf(wound, health[a]) + (_death_weight if wound >= health[a] else 0.0))
 		var score := gain * catch_chance / (1.0 + sqrt(d2) * 0.3) - _risk_weight * caution * cap * loss
 		if score <= best_score:
@@ -954,12 +1015,45 @@ func _try_reproduce(a: int, daylight: float) -> void:
 		if mate >= 0:
 			action[a] = Action.SEEK_MATE
 			target_id[a] = mate
+			target_uid[a] = uid[mate]
 			return
 		# No partner around: mostly-sexual animals rarely clone themselves.
 		if _rng.randf() < sexual_prob:
 			_start_wander(a)
 			return
-	_reproduce(a, -1)
+	_start_mating(a, -1)
+
+
+## Starts mating (alone for asexual reproduction). It takes mating_seconds;
+## [param a] leads and produces the offspring, the partner [param b] waits.
+func _start_mating(a: int, b: int) -> void:
+	action[a] = Action.MATE
+	target_id[a] = b
+	mate_time[a] = 0.0
+	if b >= 0:
+		target_uid[a] = uid[b]
+		action[b] = Action.MATE
+		target_id[b] = a
+		target_uid[b] = uid[a]
+		mate_time[b] = -1.0
+
+
+func _mate(a: int, dt_s: float) -> void:
+	var b := target_id[a]
+	var partner_ok := b >= 0 and alive[b] == 1 and uid[b] == target_uid[a] and action[b] == Action.MATE and target_id[b] == a
+	if mate_time[a] < 0.0:
+		# Waiting partner: stops if the leader was interrupted.
+		if not partner_ok:
+			_start_wander(a)
+		return
+	if b >= 0 and not partner_ok:
+		_start_wander(a)
+		return
+	mate_time[a] += dt_s
+	if mate_time[a] >= _mating_s:
+		_reproduce(a, b)
+		if b >= 0:
+			_start_wander(b)
 
 
 func _find_mate(a: int, daylight: float) -> int:
@@ -981,7 +1075,10 @@ func _find_mate(a: int, daylight: float) -> int:
 
 ## Would animal [param b] accept mating right now?
 func _wants_mate_passive(b: int) -> bool:
-	return is_mature(b) and cooldown_days[b] <= 0.0 and energy[b] >= _mating_fraction * 0.8 * _capacity_of(b) and action[b] != Action.SLEEP
+	var act := action[b]
+	if act == Action.SLEEP or act == Action.MATE or act == Action.FLEE or act == Action.HUNT:
+		return false
+	return is_mature(b) and cooldown_days[b] <= 0.0 and energy[b] >= _mating_fraction * 0.8 * _capacity_of(b)
 
 
 ## Produces offspring of [param a] (and [param b] if >= 0, sexual).
@@ -1044,6 +1141,11 @@ func _act(a: int, dt_s: float) -> void:
 			_hunt(a, dt_s)
 		Action.FLEE:
 			_flee(a, dt_s)
+		Action.SEEK_REST:
+			if _move_towards(a, Vector2(target_x[a], target_y[a]), dt_s, 0.3) == Move.ARRIVED:
+				action[a] = Action.SLEEP
+		Action.MATE:
+			_mate(a, dt_s)
 
 
 func _wander(a: int, dt_s: float) -> void:
@@ -1094,7 +1196,11 @@ func _move_towards(a: int, target: Vector2, dt_s: float, arrive: float, keep_dir
 	if not keep_dir:
 		dir_x[a] = dir.x
 		dir_y[a] = dir.y
-	energy[a] -= _move_cost * step * size_of(a)
+	# Swimming is tiring for land animals (aquatic ones move at the normal cost).
+	var cost_factor := 1.0
+	if _biomes.is_land[_world.biome[t]] == 0:
+		cost_factor = lerpf(_swim_cost, 1.0, clampf(genes[base + AnimalGenome.HABITAT] * 2.0, 0.0, 1.0))
+	energy[a] -= _move_cost * step * size_of(a) * cost_factor
 	return Move.ARRIVED if (target - np).length() <= arrive else Move.MOVING
 
 
@@ -1164,12 +1270,12 @@ func _seek_water(a: int, dt_s: float) -> void:
 
 func _seek_mate(a: int, dt_s: float) -> void:
 	var b := target_id[a]
-	if b < 0 or alive[b] == 0 or not _wants_mate_passive(b):
+	if b < 0 or alive[b] == 0 or uid[b] != target_uid[a] or not _wants_mate_passive(b):
 		_start_wander(a)
 		return
 	var bp := Vector2(pos_x[b], pos_y[b])
 	if _move_towards(a, bp, dt_s, 0.8) == Move.ARRIVED:
-		_reproduce(a, b)
+		_start_mating(a, b)
 
 
 func _hunt(a: int, dt_s: float) -> void:
@@ -1256,6 +1362,12 @@ func _defend(a: int, dt_s: float) -> void:
 
 ## Animal [param a] hits [param b] for [param dt_s] seconds of fighting.
 func _strike(a: int, b: int, dt_s: float, cause: String) -> void:
+	if action[b] == Action.SLEEP and _ambush_kills and cause == "predation":
+		# Ambushed in its sleep: killed outright. The herd may wake up.
+		_raise_alarm(b, a)
+		kills += 1
+		kill(b, cause)
+		return
 	var damage := _dps(a) * dt_s * (1.0 - _def_reduction * genes[b * G + AnimalGenome.DEFENSE])
 	if action[b] == Action.SLEEP:
 		# Caught asleep: a free heavy blow, and it wakes up running.
