@@ -136,6 +136,7 @@ Evolving plants. Main keys:
 | `defense_reduction` | Fraction of the damage removed at defence 1. |
 | `contact_distance` | Fighting distance in tiles (plus a quarter of both sizes). |
 | `ambush_kills_sleeping` | A hunter that reaches a sleeping animal kills it outright (ambush). If false, the first blow does `sleeping_damage_multiplier` damage and wakes it. |
+| `ambush_max_prey_size_ratio` | The ambush only kills prey up to this many times the hunter's size; bigger sleeping prey take the heavy first blow instead. |
 | `sleeping_damage_multiplier` | Damage of the first blow on a sleeping animal (which then wakes up and flees). |
 | `sleep_alert_distance`, `sleep_alert_per_second` | A sleeping animal may hear a hunter within this distance, with this chance per second. |
 | `wound_heal_per_day` | How fast wounds heal when fed (energy > 30 %). Health cannot recover past 1 − wounds. |

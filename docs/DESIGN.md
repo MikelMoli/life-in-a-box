@@ -147,6 +147,11 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   5,000 cap by day ~22 with mean grass 0.08, Foragers ~85, Stalkers recover to ~80 once Hoppers are abundant.
   Next tuning candidates: plants surviving browsing better (higher `bare_photosynthesis` or faster leaf
   regrowth) and the Hopper reaching the cap.
+- **Ambush, timed mating, no sleeping in water** (Godot 4.4.1, seed 12345, 20 days). With the ambush killing any
+  sleeping prey, Stalker packs wiped out the Grazers by day ~10. Limited to prey up to the hunter's size: Grazers
+  hold (120 → ~280 → 154 on day 20), plants stay at ~2,000, the Hopper peaks at ~2,950 (day 14, far from the cap)
+  and then falls to ~690 as Stalkers climb to ~366: a predator-prey cycle, its outcome still unknown past day 20.
+  Foragers die out by day 19 (squeezed between Hoppers on grass and Stalkers on meat).
 
 ### Combat and hunting
 
@@ -181,8 +186,10 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   It **warns its herd**: kin nearby run too, with probability sociability × sociability, so herding protects.
   A cornered prey stays and fights.
 - **Sleeping animals are vulnerable**: they do not see hunters, only may hear them when very close. A hunter that
-  reaches a sleeping animal kills it outright (ambush; the herd nearby may wake up). Nocturnal hunters thus find a
-  niche in diurnal prey, and vice versa. (`ambush_kills_sleeping` can turn this back into a heavy first blow.)
+  reaches a sleeping animal no bigger than itself kills it outright (ambush; the herd nearby may wake up). Bigger
+  sleeping prey only take a heavy first blow (×`sleeping_damage_multiplier`) and wake up: without this limit,
+  Stalker packs wiped out the sleeping Grazers in ~10 days. Nocturnal hunters thus find a niche in diurnal prey,
+  and vice versa. (`ambush_kills_sleeping` can turn the ambush off; `ambush_max_prey_size_ratio` sets the limit.)
 - **Sleeping place**: land animals do not sleep in water; when tired in water they walk to the nearest dry tile
   first. Aquatic and amphibious animals (habitat ≥ 0.5) can sleep anywhere.
 - **Swimming**: land animals move slowly in water (35 % speed) and each tile costs 3× the energy; aquatic animals

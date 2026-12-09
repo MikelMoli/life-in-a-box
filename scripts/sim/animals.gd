@@ -182,6 +182,7 @@ var _wounded_caution: float
 var _wound_heal_hungry: float
 var _follow_mother: float
 var _ambush_kills: bool
+var _ambush_max_ratio: float
 var _swim_speed: float
 var _swim_cost: float
 var _mating_s: float
@@ -323,6 +324,7 @@ func _read_config() -> void:
 	_wound_heal_hungry = Config.get_float("animals.combat.wound_heal_hungry_fraction", 0.4)
 	_follow_mother = Config.get_float("animals.follow_mother_distance", 2.0)
 	_ambush_kills = Config.get_bool("animals.combat.ambush_kills_sleeping", true)
+	_ambush_max_ratio = Config.get_float("animals.combat.ambush_max_prey_size_ratio", 1.0)
 	_swim_speed = Config.get_float("animals.swim_speed_fraction", 0.35)
 	_swim_cost = Config.get_float("animals.swim_energy_multiplier", 3.0)
 	_mating_s = maxf(Config.get_float("animals.mating_seconds", 4.0), 0.0)
@@ -929,7 +931,7 @@ func _find_prey(a: int, daylight: float) -> float:
 		var fight_s := health[b] * max_hp(b) / maxf(pack_dps, 0.0001)
 		var prey_dps := _dps(b) * (1.0 - _def_reduction * my_defense) * vulnerability * (0.5 if asleep else 1.0)
 		var wound := prey_dps * fight_s / my_hp
-		if asleep and _ambush_kills:
+		if asleep and _can_ambush(a, b):
 			wound = 0.0  # A sleeping prey is killed before it can fight back.
 		var loss := (1.0 / (1.0 + mates)) * (minf(wound, health[a]) + (_death_weight if wound >= health[a] else 0.0))
 		var score := gain * catch_chance / (1.0 + sqrt(d2) * 0.3) - _risk_weight * caution * cap * loss
@@ -1360,9 +1362,15 @@ func _defend(a: int, dt_s: float) -> void:
 		threat[a] = -1
 
 
+## True if hunter [param a] kills sleeping [param b] outright: only prey up to
+## [code]ambush_max_prey_size_ratio[/code] times its size (bigger ones take a heavy blow).
+func _can_ambush(a: int, b: int) -> bool:
+	return _ambush_kills and size_of(b) <= _ambush_max_ratio * size_of(a)
+
+
 ## Animal [param a] hits [param b] for [param dt_s] seconds of fighting.
 func _strike(a: int, b: int, dt_s: float, cause: String) -> void:
-	if action[b] == Action.SLEEP and _ambush_kills and cause == "predation":
+	if action[b] == Action.SLEEP and cause == "predation" and _can_ambush(a, b):
 		# Ambushed in its sleep: killed outright. The herd may wake up.
 		_raise_alarm(b, a)
 		kills += 1

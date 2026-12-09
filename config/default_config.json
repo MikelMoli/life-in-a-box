@@ -200,6 +200,7 @@
 			"defense_reduction": 0.6,
 			"contact_distance": 0.6,
 			"ambush_kills_sleeping": true,
+			"ambush_max_prey_size_ratio": 1.0,
 			"sleeping_damage_multiplier": 2.0,
 			"wound_heal_per_day": 0.25,
 			"wound_heal_hungry_fraction": 0.4,
