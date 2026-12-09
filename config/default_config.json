@@ -225,7 +225,9 @@
 			"give_up_distance_factor": 1.5,
 			"retreat_wounds": 0.65,
 			"wounded_caution": 2.0,
-			"herd_alarm_radius": 6.0
+			"herd_alarm_radius": 6.0,
+			"flee_lookahead_tiles": 4.0,
+			"flee_directions": 16
 		},
 		"mutation_step": 0.06,
 		"genes": {

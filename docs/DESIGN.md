@@ -184,7 +184,9 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   hunter goes to its corpse, so the meat is shared.
 - **Escape**: a prey runs when it sees its hunter, and keeps running while that hunter is still hunting nearby.
   It **warns its herd**: kin nearby run too, with probability sociability × sociability, so herding protects.
-  A cornered prey stays and fights.
+  It picks its escape route looking a few tiles ahead in every direction: it prefers running away from the
+  hunter, but through ground it can cross and cross fast, so it turns before deep water, cliffs or slow water
+  instead of getting stuck against them. Only when every direction is blocked is it cornered: it stays and fights.
 - **Sleeping animals are vulnerable**: they do not see hunters, only may hear them when very close. A hunter that
   reaches a sleeping animal no bigger than itself kills it outright (ambush; the herd nearby may wake up). Bigger
   sleeping prey only take a heavy first blow (×`sleeping_damage_multiplier`) and wake up: without this limit,

@@ -177,6 +177,8 @@ var _catch_min: float
 var _min_hunt_value: float
 var _give_up_s: float
 var _give_up_dist: float
+var _flee_dirs: Array[Vector2] = []
+var _flee_lookahead: float
 var _retreat_wounds: float
 var _wounded_caution: float
 var _wound_heal_hungry: float
@@ -319,6 +321,11 @@ func _read_config() -> void:
 	_min_hunt_value = Config.get_float("animals.hunting.min_hunt_value", 0.05)
 	_give_up_s = Config.get_float("animals.hunting.give_up_seconds", 12.0)
 	_give_up_dist = Config.get_float("animals.hunting.give_up_distance_factor", 1.5)
+	_flee_lookahead = Config.get_float("animals.hunting.flee_lookahead_tiles", 4.0)
+	var n_dirs := maxi(Config.get_int("animals.hunting.flee_directions", 16), 4)
+	_flee_dirs.clear()
+	for i in n_dirs:
+		_flee_dirs.append(Vector2.from_angle(TAU * i / n_dirs))
 	_retreat_wounds = clampf(Config.get_float("animals.hunting.retreat_wounds", 0.65), 0.0, 1.0)
 	_wounded_caution = Config.get_float("animals.hunting.wounded_caution", 2.0)
 	_wound_heal_hungry = Config.get_float("animals.combat.wound_heal_hungry_fraction", 0.4)
@@ -1339,12 +1346,50 @@ func _flee(a: int, dt_s: float) -> void:
 	if away.length_squared() < 0.0001:
 		away = Vector2(dir_x[a], dir_y[a])
 	away = away.normalized()
-	# Run straight away; if the terrain is in the way, try both sides.
-	for dir: Vector2 in [away, Vector2(-away.y, away.x), Vector2(away.y, -away.x)]:
-		if _move_towards(a, p + dir * 2.0, dt_s, 0.0) != Move.BLOCKED:
-			return
-		action[a] = Action.FLEE  # _move_towards switched it to wandering.
+	# Re-plan the route every few ticks, or at once if the way ahead closes.
+	var dir := Vector2(dir_x[a], dir_y[a])
+	if (_tick + a) % 4 == 0 or dir.dot(away) < 0.0 or not _walkable_at(genes, a * G, p + dir):
+		dir = _flee_direction(a, p, away)
+	if dir != Vector2.ZERO and _move_towards(a, p + dir * 2.0, dt_s, 0.0) != Move.BLOCKED:
+		return
+	action[a] = Action.FLEE  # _move_towards switched it to wandering.
 	# Cornered: it stays and fights back (see _defend).
+
+
+## Best direction to run from a hunter: it looks a few tiles ahead in every
+## direction and prefers running away, through open ground it can cross fast,
+## keeping its heading. It avoids terrain it cannot cross (deep water, cliffs)
+## and slow water before reaching them, instead of running into them.
+## Returns ZERO if every direction is blocked right away (cornered).
+func _flee_direction(a: int, p: Vector2, away: Vector2) -> Vector2:
+	var base := a * G
+	var heading := Vector2(dir_x[a], dir_y[a])
+	var here := _terrain_factor(base, _world.index_at(p))
+	var best := Vector2.ZERO
+	var best_score := -INF
+	for dir in _flee_dirs:
+		# How far it can run that way (in half-tile steps) and how fast.
+		var clear := 0.0
+		var speed := 0.0
+		var d := 0.5
+		while d <= _flee_lookahead:
+			var q := p + dir * d
+			if not _walkable_at(genes, base, q):
+				break
+			clear = d
+			speed += _terrain_factor(base, _world.index_at(q))
+			d += 0.5
+		if clear <= 0.0:
+			continue
+		speed /= clear * 2.0
+		var score := dir.dot(away) * 2.0 \
+			+ clear / _flee_lookahead * 1.5 \
+			+ minf(speed / maxf(here, 0.01), 1.5) * 0.5 \
+			+ dir.dot(heading) * 0.3
+		if score > best_score:
+			best_score = score
+			best = dir
+	return best
 
 
 ## Strikes back at the attacker it is fighting (one at a time), while in contact.
