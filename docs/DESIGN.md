@@ -154,7 +154,7 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   Foragers die out by day 19 (squeezed between Hoppers on grass and Stalkers on meat).
 - **60 days** (same setup plus the look-ahead escape, seed 12345): the Hopper peaks at ~4,490 on day 12 (close to
   the cap) and crashes to ~300; Stalkers rise to ~375 (day 23), dip to ~195 (day 35) and rise again to ~415
-  (day 55), ending with more Stalkers (338) than Hoppers (308) and Grazers (94) together almost. Grazers survive
+  (day 55), ending with more Stalkers (338) than Hoppers (308), with 94 Grazers. Grazers survive
   (low point ~17, back to ~100). Foragers die out by day 21. Plants decline steadily (2,580 → 217) even when
   herbivores are few: open question whether Stalkers living on plants (16 % efficiency) explain it. Deaths:
   predation 22,453, starvation 6,443, combat 981.
