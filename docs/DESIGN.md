@@ -188,6 +188,12 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   steady from day ~20 to 60 (plants ~4,300) **but the total sits at the 5,000 cap** (from day ~30), so the cap
   still decides. Next: find what should hold herbivores below the cap (e.g. fewer offspring when food is scarce,
   or the Hopper's litter), then check other seeds.
+- **Too many herbivores** (after prey switching and no cannibalism; 6 variants, seed 12345, stopped at day ~25
+  of 60, so not conclusive). Day ~25, Hopper / Grazer / Forager / Stalker:
+  current 934 / 269 / 2402 / 34 (Foragers dominate); grass compensatory regrowth 2.0: 642 / 505 / 1831 / 43;
+  **compensatory regrowth 1.0: 1380 / 780 / 1066 / 184 (most even, best candidate)**; grass energy 0.18:
+  2453 / 971 / 986 / 82; Hopper litter 3: 1265 / 1174 / 1201 / 20; compensatory 2.0 + leaf regrowth 0.1:
+  445 / 418 / 1464 / 4 (day 34). Next: run compensatory 1.0 (and combinations) to day 60 and on other seeds.
 
 ### Combat and hunting
 
