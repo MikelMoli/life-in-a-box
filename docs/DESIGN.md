@@ -223,6 +223,10 @@ Checked with a throwaway NumPy replica of the animal rules (not in the repo), 60
   It picks its escape route looking a few tiles ahead in every direction: it prefers running away from the
   hunter, but through ground it can cross and cross fast, so it turns before deep water, cliffs or slow water
   instead of getting stuck against them. Only when every direction is blocked is it cornered: it stays and fights.
+- **Switching prey**: every decision interval a hunter checks for another prey of the same species, not bigger,
+  at less than 60 % of the distance to its target (`retarget_distance_ratio`), and switches to it.
+- **No cannibalism**: animals never hunt their own species nor eat corpses of their own species (a corpse
+  remembers its species; a pile of several species counts as none).
 - **Sleeping animals are vulnerable**: they do not see hunters, only may hear them when very close. A hunter that
   reaches a sleeping animal no bigger than itself kills it outright (ambush; the herd nearby may wake up). Bigger
   sleeping prey only take a heavy first blow (×`sleeping_damage_multiplier`) and wake up: without this limit,

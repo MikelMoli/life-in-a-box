@@ -161,6 +161,7 @@ Evolving plants. Main keys:
 | `retreat_wounds` | Hunters abandon the fight when their combat wounds exceed this (aggressive animals hold on longer: up to halfway to 100 % at aggressiveness 1). Hunger does not count, so starving hunters keep trying. |
 | `wounded_caution` | Wounded animals are more careful: caution × (1 + this × wounds). |
 | `herd_alarm_radius` | A prey that spots a hunter warns kin within this radius; each runs too with probability sociability(prey) × sociability(kin). 0 disables. |
+| `retarget_distance_ratio` | A hunter switches to another prey of the same species (not bigger) that is closer than this fraction of the distance to its current target. 0 disables. |
 | `flee_lookahead_tiles` | A fleeing prey looks this many tiles ahead in each direction, to avoid terrain it cannot cross (deep water, cliffs) or that slows it (water) before running into it. |
 | `flee_directions` | Number of directions a fleeing prey considers (evenly spread). |
 

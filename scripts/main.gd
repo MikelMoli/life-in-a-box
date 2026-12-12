@@ -34,6 +34,9 @@ var _ready_to_run := false
 var _ticks_last_frame := 0
 var _max_budget_ms: float
 var _stats_timer := 0.0
+## Animal pinned in the creature panel by clicking it (-1: none, the panel follows the cursor).
+var _selected := -1
+var _selected_uid := -1
 
 
 func _ready() -> void:
@@ -92,6 +95,7 @@ func _ready() -> void:
 ## (Re)generates the world and every system that depends on it.
 func _build_world(world_seed: int) -> void:
 	_ready_to_run = false
+	_selected = -1
 	_hud.show_loading(true)
 	# Let the loading message render before the heavy work starts.
 	await get_tree().process_frame
@@ -160,6 +164,17 @@ func _on_pause() -> void:
 		clock.paused = not clock.paused
 
 
+## Left click: pin the clicked animal's info in the creature panel, or unpin
+## it when clicking where there is no animal.
+func _unhandled_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not _ready_to_run or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
+		return
+	var mp := get_global_mouse_position() / float(_terrain.tile_size)
+	_selected = animals.nearest(mp, 0.8)
+	_selected_uid = animals.uid[_selected] if _selected >= 0 else -1
+
+
 func _on_max_speed(enabled: bool) -> void:
 	if clock:
 		clock.max_speed = enabled
@@ -176,6 +191,7 @@ func _on_speed(s: float) -> void:
 	if clock == null:
 		return
 	clock.speed = s
+	clock.max_speed = false
 	clock.paused = false
 
 
@@ -189,16 +205,32 @@ func _update_tile_info() -> void:
 	var mp := get_global_mouse_position() / ts
 	var x := int(floor(mp.x))
 	var y := int(floor(mp.y))
-	if not world.in_bounds(x, y):
-		_hud.set_tile_info("")
-		_hud.set_creature_info("")
-		return
-	var i := world.index(x, y)
+	var inside := world.in_bounds(x, y)
+	var i := world.index(x, y) if inside else -1
+	_hud.set_tile_info(_tile_text(x, y, i) if inside else "")
+
+	# Creature panel: the pinned animal, else whatever is under the cursor.
+	if _selected >= 0 and (animals.alive[_selected] == 0 or animals.uid[_selected] != _selected_uid):
+		_selected = -1  # It died.
+	var creature := ""
+	var animal := _selected
+	if animal < 0 and inside:
+		animal = animals.nearest(mp, 0.8)
+	if animal >= 0:
+		creature = animals.describe(animal)
+		if animal == _selected:
+			creature = "[Selected: click empty ground to release]\n" + creature
+	elif inside and plants.tile_plant[i] >= 0:
+		creature = plants.describe(plants.tile_plant[i])
+	_hud.set_creature_info(creature)
+
+
+func _tile_text(x: int, y: int, i: int) -> String:
 	var sea := world.sea_level
 	var elev_m := maxf(world.altitude[i] - sea, 0.0) / (1.0 - sea) * Config.get_float("world.terrain.max_elevation_m", 4500.0)
 	var w := wind.sample(Vector2(x + 0.5, y + 0.5), clock.elapsed_seconds())
 	var wind_deg := fposmod(rad_to_deg(w.angle()), 360.0)
-	var info := "Tile (%d, %d)  %s\nElevation: %d m\nTemperature: %.1f °C\nHumidity: %d %%\nGrass: %d %%\nWater distance: %d tiles\nWind: %.2f towards %d°" % [
+	return "Tile (%d, %d)  %s\nElevation: %d m\nTemperature: %.1f °C\nHumidity: %d %%\nGrass: %d %%\nWater distance: %d tiles\nWind: %.2f towards %d°" % [
 		x, y, biomes.names[world.biome[i]],
 		int(elev_m),
 		world.temperature[i],
@@ -207,16 +239,6 @@ func _update_tile_info() -> void:
 		world.water_distance[i],
 		w.length(), int(wind_deg),
 	]
-	_hud.set_tile_info(info)
-	var creature := ""
-	var animal := animals.nearest(mp, 0.8)
-	if animal >= 0:
-		creature = animals.describe(animal)
-	else:
-		var plant := plants.tile_plant[i]
-		if plant >= 0:
-			creature = plants.describe(plant)
-	_hud.set_creature_info(creature)
 
 
 func _update_stats(delta: float) -> void:

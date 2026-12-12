@@ -58,7 +58,8 @@ Approximate renders made in Python before the game could be run (not real Godot 
 | New random world | `N` |
 | Show/hide the terrain, creature and stats panels | `T` `C` `P`, or the three buttons at the bottom |
 
-Hover over a tile to see its biome, elevation, temperature, humidity, grass, distance to water and wind.
+Left-click an animal to pin its info in the creature panel (hovering others no longer changes it); click ground
+without an animal to release it. Hover over a tile to see its biome, elevation, temperature, humidity, grass, distance to water and wind.
 
 ## What's in milestone 1
 

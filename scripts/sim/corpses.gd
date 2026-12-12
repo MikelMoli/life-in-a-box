@@ -14,6 +14,9 @@ var count := 0
 var tile := PackedInt32Array()
 var meat := PackedFloat32Array()
 var age_days := PackedFloat32Array()
+## Species of the dead animal (-1 for a pile of several species), so that
+## animals do not eat their own kind.
+var species := PackedInt32Array()
 ## Tile index -> corpse index, or -1.
 var tile_corpse := PackedInt32Array()
 
@@ -30,16 +33,19 @@ func _init(world: WorldData) -> void:
 	tile.resize(capacity)
 	meat.resize(capacity)
 	age_days.resize(capacity)
+	species.resize(capacity)
 	tile_corpse.resize(world.size())
 	tile_corpse.fill(-1)
 
 
-## Leaves a corpse of an animal of [param size] on tile [param t].
-func add(t: int, size: float) -> void:
+## Leaves a corpse of an animal of [param size] and [param sp] (species) on tile [param t].
+func add(t: int, size: float, sp: int) -> void:
 	var amount := size * meat_per_size
 	var c := tile_corpse[t]
 	if c >= 0:
 		meat[c] += amount
+		if species[c] != sp:
+			species[c] = -1
 		age_days[c] = 0.0  # Fresh meat on top: treat the pile as fresh again.
 		return
 	if count >= capacity:
@@ -49,6 +55,7 @@ func add(t: int, size: float) -> void:
 	tile[c] = t
 	meat[c] = amount
 	age_days[c] = 0.0
+	species[c] = sp
 	tile_corpse[t] = c
 
 
@@ -83,6 +90,7 @@ func _remove(c: int) -> void:
 		tile[c] = tile[last]
 		meat[c] = meat[last]
 		age_days[c] = age_days[last]
+		species[c] = species[last]
 		tile_corpse[tile[c]] = c
 	count -= 1
 

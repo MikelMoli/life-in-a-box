@@ -46,7 +46,7 @@ func _ready() -> void:
 	var speeds: Array = Config.get_array("time.speeds")
 	for k in speeds.size():
 		var s := float(speeds[k])
-		_button(bar, "x%s" % _fmt_speed(s), "Key %d" % (k + 1), func(): speed_selected.emit(s))
+		_button(bar, "x%s" % _fmt_speed(s), "Key %d" % (k + 1), func(): _select_speed(s))
 	_max_button = _button(bar, "Max", "M: run as fast as possible", func(): max_speed_toggled.emit(_max_button.button_pressed))
 	_max_button.toggle_mode = true
 
@@ -154,7 +154,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			var speeds: Array = Config.get_array("time.speeds")
 			var k := key.keycode - KEY_1
 			if k >= 0 and k < speeds.size():
-				speed_selected.emit(float(speeds[k]))
+				_select_speed(float(speeds[k]))
+
+
+## A fixed speed also turns max speed off.
+func _select_speed(s: float) -> void:
+	_max_button.set_pressed_no_signal(false)
+	speed_selected.emit(s)
 
 
 func show_loading(value: bool) -> void:

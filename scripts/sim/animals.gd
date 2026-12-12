@@ -153,6 +153,7 @@ var _mating_fraction: float
 var _offspring_cost: float
 var _mating_cooldown: float
 var _compat: float
+var _retarget_ratio: float
 var _newborn: float
 # Combat.
 var _hp_per_size: float
@@ -301,6 +302,7 @@ func _read_config() -> void:
 	_offspring_cost = Config.get_float("animals.offspring_cost_fraction", 0.4)
 	_mating_cooldown = Config.get_float("animals.mating_cooldown_days", 2.0)
 	_compat = Config.get_float("animals.compatibility_threshold", 0.18)
+	_retarget_ratio = Config.get_float("animals.hunting.retarget_distance_ratio", 0.6)
 	_newborn = Config.get_float("animals.newborn_size_fraction", 0.4)
 	_hp_per_size = maxf(Config.get_float("animals.combat.hp_per_size", 1.0), 0.01)
 	_hp_def_bonus = Config.get_float("animals.combat.hp_defense_bonus", 1.0)
@@ -458,7 +460,7 @@ func kill(a: int, cause: String) -> void:
 	if alive[a] == 0:
 		return
 	alive[a] = 0
-	_corpses.add(_world.index_at(Vector2(pos_x[a], pos_y[a])), size_of(a))
+	_corpses.add(_world.index_at(Vector2(pos_x[a], pos_y[a])), size_of(a), species[a])
 	_free.append(a)
 	count -= 1
 	deaths += 1
@@ -826,6 +828,8 @@ func _find_food(a: int, daylight: float) -> float:
 	var grass := _vegetation.grass
 	var tile_plant := _plants.tile_plant
 	var tile_corpse := _corpses.tile_corpse
+	var corpse_species := _corpses.species
+	var my_species := species[a]
 	var biome := _world.biome
 
 	var best_score := 0.0
@@ -866,7 +870,7 @@ func _find_food(a: int, daylight: float) -> float:
 						best_food = Food.PLANT
 			if eff_m > 0.05:
 				var c := tile_corpse[t]
-				if c >= 0:
+				if c >= 0 and corpse_species[c] != my_species:  # No cannibalism.
 					var rot_factor := carrion if _corpses.is_rotten(c) else 1.0
 					var s3 := minf(_corpses.meat[c], 1.0) * _meat_energy * eff_m * rot_factor * falloff * 1.5
 					if s3 > best_score:
@@ -923,7 +927,7 @@ func _find_prey(a: int, daylight: float) -> float:
 	var r2 := r * r
 	var best_score := -INF
 	for b in near:
-		if b == a:
+		if b == a or species[b] == species[a]:  # No cannibalism.
 			continue
 		var d2 := p.distance_squared_to(Vector2(pos_x[b], pos_y[b]))
 		if d2 > r2:
@@ -951,9 +955,6 @@ func _find_prey(a: int, daylight: float) -> float:
 		var loss := (1.0 / (1.0 + mates)) * (minf(wound, health[a]) + (_death_weight if wound >= health[a] else 0.0))
 		var score := gain * catch_chance / (1.0 + sqrt(d2) * 0.3) - _risk_weight * caution * cap * loss
 		if score <= best_score:
-			continue
-		# Kin are not prey (checked last: the genetic distance is the costly part).
-		if species[b] == species[a] and genome_def.distance(genes, base, bb) <= _compat:
 			continue
 		best_score = score
 		_found_prey = b
@@ -1245,7 +1246,7 @@ func _eat(a: int, dt_s: float) -> void:
 				sickness[a] += eaten * tox * (1.0 - genes[base + AnimalGenome.TOXIN_RESISTANCE]) * _toxin_sickness
 		Food.MEAT:
 			var c := _corpses.tile_corpse[t]
-			if c >= 0:
+			if c >= 0 and _corpses.species[c] != species[a]:
 				var rotten := _corpses.is_rotten(c)
 				wanted = _bite(a, _meat_bite) * dt_s
 				eaten = _corpses.eat(c, wanted)
@@ -1321,6 +1322,17 @@ func _hunt(a: int, dt_s: float) -> void:
 		return
 	# The prey runs away once it sees the hunter. Asleep, it only may hear it
 	# when it is very close.
+	# A similar prey much closer than the one it chases: switch to it.
+	if _retarget_ratio > 0.0 and dist > _contact_distance(a, b) and (_tick + a) % _interval == 0:
+		var nb := _closer_prey(a, b, p, dist * _retarget_ratio)
+		if nb >= 0:
+			b = nb
+			target_id[a] = b
+			target_uid[a] = uid[b]
+			bp = Vector2(pos_x[b], pos_y[b])
+			target_x[a] = bp.x
+			target_y[a] = bp.y
+			dist = p.distance_to(bp)
 	var noticed := false
 	if action[b] == Action.SLEEP:
 		noticed = dist <= _sleep_alert_dist and _rng.randf() < _sleep_alert_rate * dt_s
@@ -1336,9 +1348,29 @@ func _hunt(a: int, dt_s: float) -> void:
 		_strike(a, b, dt_s, "predation")
 
 
+## The nearest animal within [param radius] of the same species as prey
+## [param b] and not bigger than it (and not kin of the hunter), or -1.
+func _closer_prey(a: int, b: int, p: Vector2, radius: float) -> int:
+	var best := -1
+	var best_d2 := radius * radius
+	var max_size := size_of(b) * 1.1
+	for c in query(p, radius):
+		if c == b or species[c] != species[b] or size_of(c) > max_size:
+			continue
+		var d2 := p.distance_squared_to(Vector2(pos_x[c], pos_y[c]))
+		if d2 >= best_d2:
+			continue
+		if species[c] == species[a]:
+			continue
+		best = c
+		best_d2 = d2
+	return best
+
+
 func _go_to_corpse(a: int) -> bool:
 	var t := _world.index_at(Vector2(target_x[a], target_y[a]))
-	if _corpses.tile_corpse[t] < 0:
+	var c := _corpses.tile_corpse[t]
+	if c < 0 or _corpses.species[c] == species[a]:
 		return false
 	action[a] = Action.SEEK_FOOD
 	target_food[a] = Food.MEAT

@@ -227,6 +227,7 @@
 			"retreat_wounds": 0.65,
 			"wounded_caution": 2.0,
 			"herd_alarm_radius": 6.0,
+			"retarget_distance_ratio": 0.6,
 			"flee_lookahead_tiles": 4.0,
 			"flee_directions": 16
 		},
